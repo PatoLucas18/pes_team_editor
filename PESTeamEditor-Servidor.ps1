@@ -1,11 +1,11 @@
-# Servidor local solo para EditorPES6.html (compatible con PowerShell 2.0 / Windows 7+). Mismo esquema que EditorOPD.
+# Servidor local solo para PESTeamEditor.html (compatible con PowerShell 2.0 / Windows 7+). Mismo esquema que EditorOPD.
 # No requiere compilar ni instalar nada. Escucha solo en localhost (puertos 8791-8799).
 # Solo lee y guarda los archivos que se eligen en el dialogo de Windows, mas los que detecta solo:
 # el pes6.exe de la carpeta de arriba (o el que se abra) y, a partir de el, dat\0_text.afs y el Option File de Documentos.
 # OJO: PowerShell no distingue mayusculas en los nombres de variables.
 $ErrorActionPreference = 'Stop'
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Html = Join-Path $ScriptDir 'EditorPES6.html'
+$Html = Join-Path $ScriptDir 'PESTeamEditor.html'
 if (-not (Test-Path $Html)) { Write-Host "No encuentro $Html" -ForegroundColor Red; exit 1 }
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -23,7 +23,7 @@ foreach ($tryPort in 8791..8799) {
 if ($listener -eq $null) { Write-Host 'No se pudo abrir ningun puerto (8791-8799).' -ForegroundColor Red; exit 1 }
 
 $url = "http://localhost:$port/"
-Write-Host "Editor PES6 funcionando en $url" -ForegroundColor Green
+Write-Host "PES Team Editor funcionando en $url" -ForegroundColor Green
 Write-Host 'Cierra esta ventana (o pulsa Ctrl+C) para detener el servidor.'
 try { Start-Process $url } catch { Write-Host "Abre manualmente: $url" }
 
@@ -178,13 +178,13 @@ while ($listener.IsListening) {
         $argPath = Get-Param $req.Url 'p'
         if (-not (Test-Local $req $port)) {
             Send-Text $res 403 'origen no permitido'
-        } elseif ($route -eq '/' -or $route -eq '/index.html' -or $route -eq '/EditorPES6.html') {
+        } elseif ($route -eq '/' -or $route -eq '/index.html' -or $route -eq '/PESTeamEditor.html') {
             $pageBytes = [IO.File]::ReadAllBytes($Html)
             Send-Bytes $res 200 $pageBytes 'text/html; charset=utf-8'
         } elseif ($route -eq '/FAQ.html') {
             Send-Bytes $res 200 ([IO.File]::ReadAllBytes((Join-Path $ScriptDir 'FAQ.html'))) 'text/html; charset=utf-8'
         } elseif ($route -eq '/api/ping') {
-            Send-Text $res 200 'editorpes6'
+            Send-Text $res 200 'pesteameditor'
         } elseif ($route -eq '/api/auto') {
             $exe = Join-Path (Split-Path -Parent $ScriptDir) 'pes6.exe'
             if ([IO.File]::Exists($exe)) { Add-Allowed $exe; $found = Find-Related $exe }

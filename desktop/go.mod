@@ -1,4 +1,4 @@
-module editorpes6
+module pesteameditor
 
 go 1.26.0
 

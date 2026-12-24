@@ -1,6 +1,6 @@
 # Código, datos e información de terceros
 
-Editor PES6 se publica bajo **GPL-3.0-or-later** (ver `LICENSE`) porque parte de PES Editor, que usa esa licencia.
+PES Team Editor se publica bajo **GPL-3.0-or-later** (ver `LICENSE`) porque parte de PES Editor, que usa esa licencia.
 
 ## Código o datos incluidos
 

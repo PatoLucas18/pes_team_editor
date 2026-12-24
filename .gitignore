@@ -9,6 +9,6 @@ diag/
 __pycache__/
 *.log
 # copias que hace desktop/build.bat
-desktop/EditorPES6.html
+desktop/PESTeamEditor.html
 desktop/FAQ.html
 Subir-a-GitHub.bat

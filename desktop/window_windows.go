@@ -19,7 +19,7 @@ func runWindow(url string) {
 	if root == "" {
 		root = os.TempDir()
 	}
-	dataDir := filepath.Join(root, "EditorPES6", "WebView2")
+	dataDir := filepath.Join(root, "PESTeamEditor", "WebView2")
 	if err := os.MkdirAll(dataDir, 0700); err != nil {
 		showError("No pude preparar los datos de WebView2:\r\n" + err.Error())
 		return
@@ -29,7 +29,7 @@ func runWindow(url string) {
 		WindowOptions: webview.WindowOptions{Title: appTitle, Width: 1500, Height: 950, Center: true},
 	})
 	if view == nil {
-		showError("No se pudo iniciar WebView2. Instala Microsoft Edge WebView2 Runtime y vuelve a abrir Editor PES6.")
+		showError("No se pudo iniciar WebView2. Instala Microsoft Edge WebView2 Runtime y vuelve a abrir PES Team Editor.")
 		return
 	}
 	defer view.Destroy()

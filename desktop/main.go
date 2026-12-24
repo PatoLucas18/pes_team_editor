@@ -1,5 +1,5 @@
-// EditorPES6 como programa de escritorio (Go + WebView2), igual que EditorOPD.exe.
-// Este archivo es el servidor local; hace lo mismo que EditorPES6-Servidor.ps1 (mismas rutas /api).
+// PESTeamEditor como programa de escritorio (Go + WebView2), igual que EditorOPD.exe.
+// Este archivo es el servidor local; hace lo mismo que PESTeamEditor-Servidor.ps1 (mismas rutas /api).
 package main
 
 import (
@@ -19,25 +19,25 @@ import (
 	"time"
 )
 
-//go:embed EditorPES6.html
+//go:embed PESTeamEditor.html
 var embeddedPage []byte
 
 //go:embed FAQ.html
 var embeddedFAQ []byte
 
-const appTitle = "Editor PES6"
+const appTitle = "PES Team Editor"
 
-// baseDir es la carpeta del exe (EditorPES6, dentro de la carpeta del juego).
+// baseDir es la carpeta del exe (PESTeamEditor, dentro de la carpeta del juego).
 var baseDir string
 
 func main() {
 	exe, err := os.Executable()
 	if err != nil {
-		showError("No pude ubicar EditorPES6.exe:\r\n" + err.Error())
+		showError("No pude ubicar PESTeamEditor.exe:\r\n" + err.Error())
 		return
 	}
 	baseDir = filepath.Dir(exe)
-	if f, e := os.OpenFile(filepath.Join(baseDir, "EditorPES6.log"), os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0600); e == nil {
+	if f, e := os.OpenFile(filepath.Join(baseDir, "PESTeamEditor.log"), os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0600); e == nil {
 		defer f.Close()
 		log.SetOutput(f)
 	}
@@ -188,15 +188,15 @@ func handler(addr string) http.Handler {
 	}
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/", "/index.html", "/EditorPES6.html":
-			html(w, page("EditorPES6.html", embeddedPage))
+		case "/", "/index.html", "/PESTeamEditor.html":
+			html(w, page("PESTeamEditor.html", embeddedPage))
 		case "/FAQ.html":
 			html(w, page("FAQ.html", embeddedFAQ))
 		default:
 			http.NotFound(w, r)
 		}
 	})
-	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "editorpes6") })
+	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, "pesteameditor") })
 	mux.HandleFunc("/api/auto", func(w http.ResponseWriter, r *http.Request) {
 		game := filepath.Dir(baseDir)
 		out := map[string]string{}

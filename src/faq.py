@@ -1,8 +1,8 @@
 import html, os
 U="https://foro.pesretro.net/thread-11364.html"
 S=[("Empezar",[
-("¿Qué hace el Editor PES6?","<p>Edita PES6 de PC: jugadores, plantillas, formaciones y tácticas, equipos, estadios y kits. No sirve para PES5, WE9 ni PS2.</p>"),
-("¿Cómo lo abro?","<p>Copia la carpeta <code>EditorPES6</code> dentro de la carpeta del juego y ejecuta <code>EditorPES6-run.bat</code>. Se abre en el navegador y carga <code>pes6.exe</code>, <code>0_text.afs</code> y, si lo encuentra, el Option File. Deja abierta la ventana negra mientras lo uses.</p>"),
+("¿Qué hace el PES Team Editor?","<p>Edita PES6 de PC: jugadores, plantillas, formaciones y tácticas, equipos, estadios y kits. No sirve para PES5, WE9 ni PS2.</p>"),
+("¿Cómo lo abro?","<p>Copia la carpeta <code>PESTeamEditor</code> dentro de la carpeta del juego y ejecuta <code>PESTeamEditor-run.bat</code>. Se abre en el navegador y carga <code>pes6.exe</code>, <code>0_text.afs</code> y, si lo encuentra, el Option File. Deja abierta la ventana negra mientras lo uses.</p>"),
 ("¿Necesito el Option File?","<p>No. La base de datos (<code>pes6.exe</code> y <code>0_text.afs</code>) es lo principal. El Option File se abre aparte con «Abrir Option File (opcional)».</p>"),
 ("¿Funciona sin el servidor, abriendo solo el HTML?","<p>Sí en parte: hay que elegir los archivos a mano y la edición de <code>0_text.afs</code> solo funciona con el servidor local.</p>")]),
 ("Guardar y copias",[
@@ -41,10 +41,10 @@ S=[("Empezar",[
 ("«No parece el pes6.exe de PES6»","<p>El editor busca las tablas en el lugar del <code>pes6.exe</code> original. Un ejecutable muy modificado puede no coincidir. Publica en el tema qué parche usas.</p>"),
 ("Hay jugadores que salen sin nombre","<p>El editor toma el nombre del archivo de licencia de <code>0_text.afs</code> cuando la base no lo tiene. Si sigue sin nombre, tampoco figura allí.</p>"),
 ("¿Se probó dentro del juego?","<p>Todavía no por completo. Prueba primero sobre una copia del juego.</p>")])]
-h='''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Editor PES6 · Preguntas frecuentes</title>
+h='''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PES Team Editor · Preguntas frecuentes</title>
 <style>body{font:15px/1.5 system-ui,sans-serif;background:#10151c;color:#e6e9ee;max-width:760px;margin:0 auto;padding:24px 16px}h1{font-size:24px}h2{font-size:17px;margin:28px 0 8px;color:#7fc4ff}a{color:#7fc4ff}code{background:#222b36;padding:1px 4px;border-radius:3px}
 details{background:#19212b;border-radius:6px;margin:6px 0;padding:8px 12px}summary{cursor:pointer;font-weight:600}input{width:100%;box-sizing:border-box;padding:8px;background:#19212b;color:inherit;border:1px solid #34404e;border-radius:6px}</style>
-<h1>Editor PES6 · Preguntas frecuentes</h1><p>Dudas, errores y sugerencias: <a href="'''+U+'''" target="_blank" rel="noopener">tema en Foro PES Retro</a>.</p><input id="q" placeholder="Buscar en las preguntas…">
+<h1>PES Team Editor · Preguntas frecuentes</h1><p>Dudas, errores y sugerencias: <a href="'''+U+'''" target="_blank" rel="noopener">tema en Foro PES Retro</a>.</p><input id="q" placeholder="Buscar en las preguntas…">
 '''
 for t,qs in S: h+=f"<section><h2>{t}</h2>"+"".join(f"<details><summary>{q}</summary>{a}</details>" for q,a in qs)+"</section>\n"
 h+='''<p>Si tu problema no está aquí, escribe en el <a href="'''+U+'''" target="_blank" rel="noopener">tema del foro</a> con el texto completo del error.</p>

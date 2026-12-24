@@ -1,4 +1,4 @@
-# Editor PES6
+# PES Team Editor
 
 Editor de la base de datos de **Pro Evolution Soccer 6 para PC**, en un solo HTML con un pequeño servidor local en PowerShell.
 
@@ -14,15 +14,15 @@ Trabaja sobre `pes6.exe` y `dat\0_text.afs`. El Option File es opcional.
 
 ## Cómo usarlo
 
-1. Copiar `EditorPES6.html`, `EditorPES6-run.bat`, `EditorPES6-Servidor.ps1` y `FAQ.html` a una carpeta `EditorPES6` dentro de la carpeta del juego.
-2. Ejecutar `EditorPES6-run.bat`. Se abre en el navegador (`http://localhost:8791`) y carga los archivos.
+1. Copiar `PESTeamEditor.html`, `PESTeamEditor-run.bat`, `PESTeamEditor-Servidor.ps1` y `FAQ.html` a una carpeta `PESTeamEditor` dentro de la carpeta del juego.
+2. Ejecutar `PESTeamEditor-run.bat`. Se abre en el navegador (`http://localhost:8791`) y carga los archivos.
 3. Cerrar el juego antes de guardar.
 
 Necesita Windows con PowerShell. No instala ni compila nada.
 
 ### Como programa (.exe)
 
-Opcional: con Go 1.26 o posterior, ejecutar `desktop\build.bat`. Genera `EditorPES6.exe` en la carpeta principal
+Opcional: con Go 1.26 o posterior, ejecutar `desktop\build.bat`. Genera `PESTeamEditor.exe` en la carpeta principal
 (usa WebView2). Ver [`desktop/LEEME.txt`](desktop/LEEME.txt).
 
 ## Antes de guardar
@@ -35,7 +35,7 @@ Preguntas y errores: [tema en Foro PES Retro](https://foro.pesretro.net/thread-1
 ## Armar desde el código
 
 ```
-python src/build.py   # genera EditorPES6.html
+python src/build.py   # genera PESTeamEditor.html
 python src/faq.py     # genera FAQ.html
 ```
 

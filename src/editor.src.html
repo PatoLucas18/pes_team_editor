@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
- Editor PES6 - Copyright (C) 2026 Pato_Lucas18
+ PES Team Editor - Copyright (C) 2026 Pato_Lucas18
  Basado en datos de formato y codigo de PES Editor (Copyright 2008-9 Compulsion).
  Este programa es software libre: se puede redistribuir y modificar bajo la GNU GPL version 3 o posterior.
  Se distribuye SIN NINGUNA GARANTIA. Ver LICENSE y THIRD-PARTY.md.
@@ -8,7 +8,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Editor PES6</title>
+<title>PES Team Editor</title>
 <style>
 :root{--bg:#14181d;--pn:#1d232a;--ln:#2e3742;--tx:#e6e9ed;--mu:#93a0ae;--ac:#4ea1ff;--ok:#39c07f;--wn:#f0b44c}
 *{box-sizing:border-box}
@@ -151,7 +151,7 @@ window.theme={get:()=>p,set:v=>{p=v;try{localStorage.setItem("theme",v)}catch(e)
 </head>
 <body>
 <header>
-<b>Editor PES6</b>
+<b>PES Team Editor</b>
 <label id="vsel" hidden>Ver <select id="vview"><option value="db">Base de datos</option><option value="of">Option File</option></select></label><button id="bEXE">Abrir pes6.exe</button><button id="bAFS">Abrir 0_text.afs</button><button id="bOF">Abrir Option File (opcional)</button>
 
 
@@ -325,10 +325,10 @@ async function readServer(kind,path){const r=await fetch("/api/read?p="+encodeUR
  if(!r.ok)throw new Error("No se pudo leer "+path+": "+await r.text());await load(kind,r,path)}
 async function startServer(){
  if(!location.protocol.startsWith("http"))return;
- try{const r=await fetch("/api/ping");if(!r.ok||await r.text()!=="editorpes6")return;server=true;render();
+ try{const r=await fetch("/api/ping");if(!r.ok||await r.text()!=="pesteameditor")return;server=true;render();
   const a=await(await fetch("/api/auto")).json();foundOF=a.of||null;if(a.exe)await readServer("exe",a.exe);if(a.afs)await openAfs(a.afs);status()}catch(e){alert(e.message)}}
 async function openFile(kind){
- if(kind==="afs"&&!server)return alert("Para editar 0_text.afs abre el editor con EditorPES6-run.bat.");
+ if(kind==="afs"&&!server)return alert("Para editar 0_text.afs abre el editor con PESTeamEditor-run.bat.");
  if(server&&kind==="of"&&!S.of&&foundOF){try{await readServer("of",foundOF)}catch(e){alert(e.message);foundOF=null}return}
  if(server){try{const r=await fetch("/api/pick?kind="+kind,{method:"POST"});if(r.status===204)return;
    if(!r.ok)throw new Error(await r.text());const found=await r.json(),path=found.path;
@@ -584,7 +584,7 @@ function vDiff(){const list=diffList();let h=`<h2>Diferencias entre Option File 
 $("view").addEventListener("click",e=>{const k=e.target.dataset.diff;if(!k)return;e.preventDefault();const[kind,i]=k.split(",");
  if(kind==="player"){tab="players";sel.players=+i}else if(kind==="kit"){tab="kits";sel.kits=+i}else{tab="teams";sel.teams=+i;teamTab=kind==="stad"?"data":"form"}render(true)});
 
-function vAfs(){if(!afs)return `<h2>0_text.afs</h2><p>${server?"Ábrelo con el botón «Abrir 0_text.afs» (está en la carpeta dat del juego).":"Para editar 0_text.afs abre el editor con EditorPES6-run.bat."}</p>`;
+function vAfs(){if(!afs)return `<h2>0_text.afs</h2><p>${server?"Ábrelo con el botón «Abrir 0_text.afs» (está en la carpeta dat del juego).":"Para editar 0_text.afs abre el editor con PESTeamEditor-run.bat."}</p>`;
  return `<h2>0_text.afs</h2><p class="note">${esc(afs.path)}</p><table><tr><th>Archivo</th><th>Contenido</th><th>Partes (bytes sin comprimir)</th></tr>`
   +[[49,"Equipos: estadio, hinchada, banner"],[51,"Kits"],[55,"Jugadores, plantillas y dorsales"],[56,"Desafío internacional: jugadores y plantillas"],[57,"Formaciones"],[58,"Licencias: nombres de jugadores"]].map(([id,d])=>`<tr><td>${id}</td><td>${d}</td><td>${afs.bins[id]?afs.bins[id].parts.map(p=>p?p.data.length:0).join(", "):`<span class="warn">${esc(afs.errors[id])}</span>`}</td></tr>`).join("")
   +`</table>`}
@@ -922,7 +922,7 @@ const kitBase=t=>isHid(t)?hidRec(t)+364:t>=XT?XO.kit+352*(t-XT):t<64?O.natKit+35
 const hex=v=>"#"+[v&31,v>>5&31,v>>10&31].map(c=>(c<<3|c>>2).toString(16).padStart(2,"0")).join("");
 function vKits(t){let h=`<h2>Kits: ${esc(teamName(t))}</h2>`+otherNote("kit",t);
  const{b:kb,o:k0,done:touched}=kitAt(t),done=()=>{touched();drawKits()};
- if(!afs)h+=`<p class="note">Para ver las texturas abre el 0_text.afs (con EditorPES6-run.bat se carga solo).</p>`;if(afs)h+=`<p>Ver: `+[["2d","2D (textura)"],["3d","3D (modelo)"]].map(([v,n])=>`<label style="margin-right:14px"><input type="radio" name="kview" value="${v}"${kitView===v?" checked":""}> ${n}</label>`).join("")+(kitView==="3d"?`<label style="margin-right:14px">Piel: <select id="vskin">${[0,1,2,3].map(i=>`<option value="${i}"${i===skinTone?" selected":""}>Tono ${i+1}</option>`).join("")}</select></label><span class="note">`+CAM_HELP+`</span>`:"")+`</p>`;
+ if(!afs)h+=`<p class="note">Para ver las texturas abre el 0_text.afs (con PESTeamEditor-run.bat se carga solo).</p>`;if(afs)h+=`<p>Ver: `+[["2d","2D (textura)"],["3d","3D (modelo)"]].map(([v,n])=>`<label style="margin-right:14px"><input type="radio" name="kview" value="${v}"${kitView===v?" checked":""}> ${n}</label>`).join("")+(kitView==="3d"?`<label style="margin-right:14px">Piel: <select id="vskin">${[0,1,2,3].map(i=>`<option value="${i}"${i===skinTone?" selected":""}>Tono ${i+1}</option>`).join("")}</select></label><span class="note">`+CAM_HELP+`</span>`:"")+`</p>`;
  h+=`<div class="cols">`;
  ["Portero 1","Jugadores 1","Portero 2","Jugadores 2"].forEach((name,k)=>{const o=k0+62*k;h+=`<div class="kit"><h3 style="margin-top:0">${name}</h3>`;
   if(afs)h+=`<canvas id="kv${k}" width="512" height="256" style="width:100%;height:auto;background:var(--ln)"></canvas>${kitView==="3d"?camBar("kv"+k):""}<p class="note"><span id="ki${k}">Cargando…</span> <button data-png="${k}">Guardar PNG</button></p>`;
@@ -1257,7 +1257,7 @@ function vOff(){
  else h+=offLook(o);
  return h}
 /* referee.txt / president.txt: mismos nombres de clave que leen las DLL */
-function offTxt(ref,i,name){const T=ref?REF:PRE,at=offAt(T,i),o=at+T.look,g=n=>lkGet(exe,o,n),L=["# Exportado con Editor PES6"];
+function offTxt(ref,i,name){const T=ref?REF:PRE,at=offAt(T,i),o=at+T.look,g=n=>lkGet(exe,o,n),L=["# Exportado con PES Team Editor"];
  if(ref){if(offRef)L.push("# Con referee.ref en la carpeta, esos datos mandan sobre este archivo");L.push(`name = "${name}"`,`nationality = "${REF_NATS[exe[at+4]]??"Free Nationality"}"`)}
  L.push(`height = ${148+g("height")}`,`weight = ${g("weight")}`,`head.height = ${g("headHeight")-7}`,`head.width = ${g("headWidth")-7}`,
   "","# color de piel 1..4",`skin.colour = ${g("skinColour")+1}`,"");
@@ -1524,7 +1524,7 @@ function render(newTab){
  if(of&&!tabs().some(([k])=>k===tab))tab="players";
  $("tabs").innerHTML=tabs().map(([k,v])=>`<button data-t="${k}" class="${k===tab?"on":""}">${v}</button>`).join("");
  binds=[];const aside=document.querySelector("aside");
- if(!of){aside.hidden=true;$("view").innerHTML=`<div id="welcome"><h2>Abre tu pes6.exe</h2><p>Desde la carpeta del juego. Con el exe se carga también <b>dat\\0_text.afs</b> (la base de datos).</p><p><button id="wExe">Abrir pes6.exe</button></p><p class="note">El Option File es opcional: se carga después con su botón.</p>${server?"":'<p class="warn">Abre el editor con EditorPES6-run.bat: sin él no se puede leer el 0_text.afs.</p>'}${exe?"<p>exe cargado, falta la base de datos: usa «Abrir 0_text.afs».</p>":""}</div>`;return}
+ if(!of){aside.hidden=true;$("view").innerHTML=`<div id="welcome"><h2>Abre tu pes6.exe</h2><p>Desde la carpeta del juego. Con el exe se carga también <b>dat\\0_text.afs</b> (la base de datos).</p><p><button id="wExe">Abrir pes6.exe</button></p><p class="note">El Option File es opcional: se carga después con su botón.</p>${server?"":'<p class="warn">Abre el editor con PESTeamEditor-run.bat: sin él no se puede leer el 0_text.afs.</p>'}${exe?"<p>exe cargado, falta la base de datos: usa «Abrir 0_text.afs».</p>":""}</div>`;return}
  const needList=tab==="players"||tab==="teams"||tab==="kits";aside.hidden=!needList;
  $("filter").hidden=tab!=="players";
  if(needList){const f=$("filter").value;if(tab==="players"){$("filter").innerHTML=`<option value="">Todos los jugadores</option>`+[...teamList(),...hidList().filter(hidSquad)].map(t=>`<option value="${t}">${esc(teamName(t))}</option>`).join("");$("filter").value=f}
