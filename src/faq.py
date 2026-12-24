@@ -1,0 +1,54 @@
+import html, os
+U="https://foro.pesretro.net/thread-11364.html"
+S=[("Empezar",[
+("¿Qué hace el Editor PES6?","<p>Edita PES6 de PC: jugadores, plantillas, formaciones y tácticas, equipos, estadios y kits. No sirve para PES5, WE9 ni PS2.</p>"),
+("¿Cómo lo abro?","<p>Copia la carpeta <code>EditorPES6</code> dentro de la carpeta del juego y ejecuta <code>EditorPES6-run.bat</code>. Se abre en el navegador y carga <code>pes6.exe</code>, <code>0_text.afs</code> y, si lo encuentra, el Option File. Deja abierta la ventana negra mientras lo uses.</p>"),
+("¿Necesito el Option File?","<p>No. La base de datos (<code>pes6.exe</code> y <code>0_text.afs</code>) es lo principal. El Option File se abre aparte con «Abrir Option File (opcional)».</p>"),
+("¿Funciona sin el servidor, abriendo solo el HTML?","<p>Sí en parte: hay que elegir los archivos a mano y la edición de <code>0_text.afs</code> solo funciona con el servidor local.</p>")]),
+("Guardar y copias",[
+("¿Cuándo se escribe en disco?","<p>Solo al pulsar «Guardar exe», «Guardar 0_text» o «Guardar Option File».</p>"),
+("¿Hace copia de seguridad?","<p>Con el servidor, la primera vez crea <code>archivo.editor.bak</code> junto al original, y del Option File guarda además una copia con fecha en cada guardado. Aun así, conviene que tengas tu propia copia.</p>"),
+("No me deja guardar","<p>Cierra el juego y vuelve a intentar. Si el juego está abierto, los archivos pueden estar en uso.</p>"),
+("Tengo base de datos y Option File, ¿cuál manda?","<p>El selector «Ver» decide cuál se muestra. Al guardar puedes sincronizar todo (gana lo que estás viendo) o pasar solo tus cambios. La pestaña «Diferencias» muestra en qué no coinciden.</p>"),
+("¿Se pasan los jugadores creados a 0_text?","<p>No, porque no existen en la base de datos. El editor avisa qué plantillas quedaron sin pasar.</p>")]),
+("Equipos y kits",[
+("¿Cómo cambio el color de hinchada?","<p>Pestaña «Equipos y formaciones», elige el equipo, sección «Datos del equipo», tarjeta «Color de hinchada». El juego usa una paleta fija, así que se elige entre esos colores. Guarda con «Guardar 0_text».</p><p><b>Después, en el juego:</b> entra al menú Editar y pon el color de hinchada por defecto del equipo, para que use la configuración nueva de <code>0_text.afs</code>.</p>"),
+("¿Cómo paso un equipo a otra liga?","<p>Pestaña «Ligas»: elige dos clubes y pulsa «Intercambiar». Cada liga tiene una cantidad fija de puestos, por eso un equipo entra donde sale otro. Se mueven nombres, plantilla, formación, kits, estadio, hinchada, banner y cántico. Guarda 0_text y el exe (y el Option File si lo tienes abierto). Lo que Kitserver asigne por número de equipo no se mueve.</p>"),
+("¿Cómo ordeno la plantilla?","<p>En el equipo, sección «Plantilla»: arrastra desde ⠿ o usa ▲ y ▼. Los 11 primeros son los titulares. El dorsal, la capitanía y los lanzamientos van con el jugador. Al arrastrar puedes elegir entre mover (los demás se corren) o intercambiar los dos.</p>"),
+("¿Dónde están los equipos ocultos?","<p>En «Equipos y formaciones», del 221 en adelante, con «Ver» en «Base de datos». Los kits se editan del 221 al 273. Formación propia tienen del 254 al 273 (los demás usan la compartida) y plantilla del 272 al 279. Las plantillas del 254 al 269 no están en los archivos: las arma el juego.</p>"),
+("¿Qué es el salario base?","<p>Es el número del archivo 55 con el que el juego calcula el salario de Liga Máster: (base − 10) × un valor de la curva del tipo de progreso según la edad × 1,7, más 160. Encima se suma 2 %, 5 % u 8 % según la fama. Los japoneses y coreanos cobran 350. La ficha muestra ese «salario inicial estimado»; puede cambiar al avanzar la temporada. El «grupo» que acompaña a la base todavía no está identificado.</p>"),
+("¿Puedo editar las selecciones del Desafío internacional?","<p>Sí. Las 17 selecciones que solo salen en ese modo (Bosnia, Estonia, Israel… Uzbekistán) y sus jugadores aparecen al final de las listas cuando «Ver» está en «Base de datos». Se guardan con «Guardar 0_text» (y «Guardar exe» si cambias su nombre). No están en el Option File.</p>"),
+("¿Hay formaciones dentro de pes6.exe?","<p>Sí. Hay una formación compartida por los equipos 221 al 253 (ML United y los demás) y los internos del juego: aparece al final de la lista de equipos, con el aviso de quiénes la usan. Francia y Ghana tienen además su «Formación A» en el exe. Se guardan con «Guardar exe» y solo se ven con «Ver» en «Base de datos».</p>"),
+("Guardé los cambios y en el juego no se ven","<p>El Option File puede seguir usando los datos anteriores. Después de guardar, entra al menú Editar del juego y vuelve a poner por defecto lo que cambiaste (color de hinchada, kits, banner, estadio y demás datos del equipo), para que se apliquen los nuevos.</p><p>Haz copia del Option File antes: al poner un dato por defecto se pierde lo que hubieras personalizado en él.</p>"),
+("La vista 3D no se ve igual que en el juego","<p>Es aproximada: no muestra números ni nombres, y simplifica piel, botines y cuello.</p>")]),
+("Árbitros y presidentes",[
+("¿Dónde se editan?","<p>En la pestaña «Árbitros y presidentes»: 81 árbitros y 22 fichas de presidente (2 presidentes por 11 grupos de competición), todos dentro de <code>pes6.exe</code>. Después pulsa «Guardar exe». Los nombres de los árbitros solo se muestran.</p>"),
+("¿Cómo los paso a Referee Server o Trophy Server?","<p>Usa «Exportar este» o «Exportar todos» y descomprime el ZIP en <code>Kitserver\\GDB\\referees</code> o <code>Kitserver\\GDB\\trophy</code>. Luego asigna la carpeta en <code>map.txt</code> o <code>map_president.txt</code>. El árbitro lleva <code>referee.txt</code> y <code>referee.ref</code>; el presidente, <code>president.txt</code> y <code>president.pre</code>. Si la cara es del juego, se agregan <code>face.bin</code> y <code>hair.bin</code> sacados del 0_text.</p>"),
+("Cambié referee.txt y en el juego no cambia","<p>Si la carpeta tiene <code>referee.ref</code>, Referee Server usa esa ficha completa por encima del texto. Borra <code>referee.ref</code> para que mande <code>referee.txt</code>.</p>")]),
+("Cara y peinado en 3D",[
+("¿Cómo veo la cara de un jugador?","<p>En la ficha del jugador, en Apariencia, marca «Ver cara y peinado en 3D» (viene apagado para que la carga no sea pesada). Arrastra para girarla. También está en árbitros y presidentes. Lee solo el <code>0_text</code>, sin archivos de Kitserver, y sirve para las tres formas de cara, incluida «Composición».</p>"),
+("La primera vez tarda mucho","<p>Lee las texturas de cara y pelo del 0_text. Si tu 0_text las tiene en otro lugar, las busca en todo el archivo.</p>"),
+("¿Es igual que en el juego?","<p>Es aproximada. Usa las texturas y paletas del 0_text para pelo, barba, ojos y piel, pero todavía no se muestran el tamaño de la cabeza, gorras, gafas ni cintas. Puede faltar el cuello y parte de la nuca.</p>")]),
+("Correcciones",[
+("Forma de la cara, número de cara, tipo de ojos, pelo propio, banda del dedo y gafas salían mal","<p>Las versiones anteriores al 23/12/2026 los leían en posiciones equivocadas: la cara salía siempre como «Composición» y los ojos como tipo 1. Ya está corregido. Si cambiaste alguno de esos campos con la versión anterior y guardaste, revisa esos jugadores o recupera la copia <code>.editor.bak</code>.</p>")]),
+("CSV",[
+("¿Es compatible con el editor de WE9 de moth1995?","<p>El CSV de jugadores usa las mismas columnas, más <code>PES6 HAIR ID</code> al final. Todavía no se probó con su programa ni dentro de WE9.</p>"),
+("¿Cómo exporto por jugador, por equipo o por tipo?","<p>En la pestaña «CSV» elige «Todo», «Un equipo» o «Un jugador» y marca los tipos de datos. Sale un archivo por tipo; si son varios, juntos en un ZIP. Con «Todo» puedes separar además por equipo. La ficha del jugador y la del equipo tienen su propio botón de exportar.</p><p>Para importar, descomprime el ZIP y elige uno o varios CSV: cada uno se reconoce por sus columnas. Después guarda.</p>"),
+("¿Cómo exporto los nombres y cánticos?","<p>Marca «Nombres de equipos» y «Cánticos» en la pestaña «CSV». Usan las columnas del PES Team Editor anterior (ID, SHORT NAME, NAME y # ID TEAM, ADX id, AFS NAME), así que también puedes importar sus archivos. Después pulsa «Guardar exe».</p><p>Los nombres comparten un espacio fijo dentro del exe. Si al alargarlos no queda lugar, el aviso te dice cuál no entró.</p>"),
+("¿Importo por ID o por nombre?","<p>Por ID si el archivo salió de PES6. Por nombre si viene de WE9, porque los ID no coinciden; los nombres repetidos o vacíos se saltan con un aviso. Peinados, caras y botines pueden no corresponder.</p>")]),
+("Errores",[
+("«incorrect data check» al cargar 0_text","<p>Era un error del PES Team Editor anterior. Este editor abre esos archivos aunque la suma de comprobación esté mal.</p>"),
+("«No parece el pes6.exe de PES6»","<p>El editor busca las tablas en el lugar del <code>pes6.exe</code> original. Un ejecutable muy modificado puede no coincidir. Publica en el tema qué parche usas.</p>"),
+("Hay jugadores que salen sin nombre","<p>El editor toma el nombre del archivo de licencia de <code>0_text.afs</code> cuando la base no lo tiene. Si sigue sin nombre, tampoco figura allí.</p>"),
+("¿Se probó dentro del juego?","<p>Todavía no por completo. Prueba primero sobre una copia del juego.</p>")])]
+h='''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Editor PES6 · Preguntas frecuentes</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;background:#10151c;color:#e6e9ee;max-width:760px;margin:0 auto;padding:24px 16px}h1{font-size:24px}h2{font-size:17px;margin:28px 0 8px;color:#7fc4ff}a{color:#7fc4ff}code{background:#222b36;padding:1px 4px;border-radius:3px}
+details{background:#19212b;border-radius:6px;margin:6px 0;padding:8px 12px}summary{cursor:pointer;font-weight:600}input{width:100%;box-sizing:border-box;padding:8px;background:#19212b;color:inherit;border:1px solid #34404e;border-radius:6px}</style>
+<h1>Editor PES6 · Preguntas frecuentes</h1><p>Dudas, errores y sugerencias: <a href="'''+U+'''" target="_blank" rel="noopener">tema en Foro PES Retro</a>.</p><input id="q" placeholder="Buscar en las preguntas…">
+'''
+for t,qs in S: h+=f"<section><h2>{t}</h2>"+"".join(f"<details><summary>{q}</summary>{a}</details>" for q,a in qs)+"</section>\n"
+h+='''<p>Si tu problema no está aquí, escribe en el <a href="'''+U+'''" target="_blank" rel="noopener">tema del foro</a> con el texto completo del error.</p>
+<script>q.oninput=()=>{const v=q.value.trim().toLowerCase();document.querySelectorAll("section").forEach(s=>{let n=0;s.querySelectorAll("details").forEach(d=>{const m=d.textContent.toLowerCase().includes(v);d.hidden=!m;d.open=!!v&&m;n+=m});s.hidden=!n})}</script></html>
+'''
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','FAQ.html'),'w',encoding='utf8').write(h)
+

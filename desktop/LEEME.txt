@@ -1,0 +1,13 @@
+Editor PES6 como programa (.exe): Go + WebView2.
+
+Compilar: doble clic en build.bat (necesita Go 1.26 o posterior e Internet la primera vez).
+  - Copia ..\EditorPES6.html y ..\FAQ.html a esta carpeta y los incrusta en el exe.
+  - Resultado: ..\EditorPES6.exe
+
+Uso: dejar EditorPES6.exe en la carpeta EditorPES6, dentro de la carpeta del juego, y abrirlo.
+  - Si junto al exe hay un EditorPES6.html, se usa ese archivo (se actualiza sin recompilar).
+  - Requiere Microsoft Edge WebView2 Runtime (Windows 10/11 ya lo trae).
+  - Registro: EditorPES6.log junto al exe. Puertos locales 8791-8799 (solo 127.0.0.1).
+  - Guardar antes de cerrar la ventana: al cerrarla no avisa.
+
+"EditorPES6-run.bat" (servidor PowerShell + navegador) funciona igual sin compilar nada.

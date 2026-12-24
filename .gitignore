@@ -1,0 +1,14 @@
+# archivos del juego y copias: no se suben
+*.exe
+*.afs
+*.opt
+KONAMI-*
+*.bin
+*.bak
+diag/
+__pycache__/
+*.log
+# copias que hace desktop/build.bat
+desktop/EditorPES6.html
+desktop/FAQ.html
+Subir-a-GitHub.bat

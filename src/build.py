@@ -1,0 +1,10 @@
+#!/usr/bin/env python3
+"""Arma ../EditorPES6.html a partir de editor.src.html, data.json y pako.min.js."""
+import os
+here = os.path.dirname(os.path.abspath(__file__))
+def read(n):
+    with open(os.path.join(here, n), encoding='utf-8') as f:
+        return f.read()
+html = read('editor.src.html').replace('/*DATA*/null', read('data.json')).replace('/*PAKO*/', read('pako.min.js'))
+with open(os.path.join(here, '..', 'EditorPES6.html'), 'w', encoding='utf-8') as f:
+    f.write(html)
