@@ -54,6 +54,16 @@ table{border-collapse:collapse}td,th{padding:2px 6px;text-align:left;border-bott
 .arrows{display:grid;grid-template-columns:repeat(3,30px);gap:2px}.arrows button{height:28px;padding:0}.arrows button.on{background:var(--ac);color:#000}
 .kit{background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:10px}
 dialog{background:var(--pn);color:var(--tx);border:1px solid var(--ac);border-radius:6px;width:380px}
+/* kits: la previa a la izquierda (queda fija) y las opciones al lado */
+.kitrow{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.kitrow[hidden]{display:none}
+.kview{flex:1 1 360px;max-width:640px;min-width:0;position:sticky;top:0;text-align:center}
+.kview canvas{display:block;width:100%;height:auto;margin:0 auto;background:var(--ln)}
+.kview.d3 canvas{width:auto;max-width:100%;max-height:calc(100vh - 285px)}
+.kview.d3 canvas:fullscreen{max-height:none!important}
+.kview .cambar{justify-content:center}
+.kopts{flex:1 1 320px;max-width:640px;display:flex;flex-direction:column;gap:2px}
+.kopts .grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 20px;margin-top:8px}
+@media (max-width:900px){.kview{position:static;max-width:none}}
 #pickList{height:360px;overflow:auto;margin-top:6px}#pickList div{padding:3px 6px;cursor:pointer}#pickList div:hover{background:#262e37}
 #welcome{margin:40px auto;max-width:640px}
 .sub{display:flex;gap:6px;margin-bottom:12px}.sub button{padding:5px 14px}.sub button.on{background:var(--ac);border-color:var(--ac);color:#000}
@@ -598,7 +608,7 @@ function ctl(value,set,opt={}){const i=binds.push({set,opt})-1;const a=`data-b="
  return`<input type="number" ${opt.hi>9999?'class="wide"':""} ${a} value="${value}" min="${opt.min??0}" max="${opt.hi??255}">`}
 const row=(label,html)=>`<label class="f"><span>${esc(label)}</span>${html}</label>`;
 $("view").addEventListener("change",e=>{const i=e.target.dataset.b;if(i===undefined)return;const{set,opt}=binds[i];let v=e.target.value;
- if(opt.check)v=e.target.checked?1:0;else if(!opt.text&&!opt.color){v=Math.round(Number(v)||0);if(!opt.list)v=Math.max(opt.min??0,Math.min(opt.hi??255,v))}
+ if(opt.check)v=e.target.checked?1:0;else if(!opt.text&&!opt.color){v=Math.round(Number(v)||0);if(!opt.list)v=Math.max(opt.min??0,Math.min(opt.hi??255,v));e.target.value=v}
  set(v);if(!opt.norender){const s=$("view").scrollTop;render();$("view").scrollTop=s}});
 
 /* ---------- jugadores: vista ---------- */
@@ -732,6 +742,7 @@ function vPlayer(id){
  const lst=(n,l)=>ctl(get(id,n),v=>put(id,n,v),{list:l,norender:1});
  const fame=pOff(id)+85;
  let h=`<h2>${esc(pName(id))} <span class="note">ID ${id}</span> <button id="expPlayer" title="Formato del editor de WE9">Exportar CSV de este jugador</button></h2><div class="ptabs">`+PTABS.map((n,i)=>`<button type="button" data-ptab="${i}"${i===pTab?' class="on"':""}>${n}</button>`).join("")+`</div>`+psdBlock(id)+otherNote("player",id)+(hasName(id)?"":lic.has(id)?`<p class="note">Sin nombre en la base: se muestra el del archivo de licencia (0_text 58), camiseta «${esc(lic.get(id).shirt)}». Si escribes un nombre, se guarda en la base.</p>`:licNote?`<p class="note warn">${esc(licNote)}</p>`:"");
+ h+=impBlock(id);
  if(pTab===0){h+=`<div class="grid">`;
  h+=row("Nombre",ctl(hasName(id)?pName(id):"",v=>setName(id,v),{text:1,max:15}));
  h+=row("Nombre en camiseta",ctl(shirt(id),v=>setShirt(id,v),{text:1,max:15}));
@@ -920,15 +931,23 @@ const COLORS=[["Camiseta",0,["Base","Detalle pecho peq.","Detalle pecho med.","D
 const KB=[[42,"Cuello"],[43,"Detalle pequeño"],[44,"Detalle mediano"],[45,"Detalle grande 1"],[46,"Detalle grande 2"],[47,"Forma pantalón"],[48,"Forma medias"],[49,"Forma cinta"],[50,"Posición del nombre"],[51,"Tipo de letra del nombre"],[52,"Forma del nombre"],[53,"Tipo de número"],[54,"Posición del número"],[55,"Número del pantalón"],[58,"Licencia"],[60,"Modelo"]];
 const kitBase=t=>isHid(t)?hidRec(t)+364:t>=XT?XO.kit+352*(t-XT):t<64?O.natKit+352*t:O.clubKit+544*(t-64);
 const hex=v=>"#"+[v&31,v>>5&31,v>>10&31].map(c=>(c<<3|c>>2).toString(16).padStart(2,"0")).join("");
+let kitSel=0;
+$("view").addEventListener("click",e=>{const b=e.target.closest("[data-ks]");if(!b)return;kitSel=+b.dataset.ks;
+ document.querySelectorAll("[data-ks]").forEach(x=>x.classList.toggle("on",+x.dataset.ks===kitSel));
+ document.querySelectorAll("[data-kc]").forEach(x=>x.hidden=+x.dataset.kc!==kitSel)});
+/* valor mas alto de cada opcion: cantidad de texturas de cada capa en 0_text y listas del juego */
+const KMAX={42:1,43:23,44:41,45:113,46:113,47:59,48:69,49:11,50:2,51:4,52:2,53:11,54:2,55:3,58:1,60:191};
 function vKits(t){let h=`<h2>Kits: ${esc(teamName(t))}</h2>`+otherNote("kit",t);
  const{b:kb,o:k0,done:touched}=kitAt(t),done=()=>{touched();drawKits()};
  if(!afs)h+=`<p class="note">Para ver las texturas abre el 0_text.afs (con PESTeamEditor-run.bat se carga solo).</p>`;if(afs)h+=`<p>Ver: `+[["2d","2D (textura)"],["3d","3D (modelo)"]].map(([v,n])=>`<label style="margin-right:14px"><input type="radio" name="kview" value="${v}"${kitView===v?" checked":""}> ${n}</label>`).join("")+(kitView==="3d"?`<label style="margin-right:14px">Piel: <select id="vskin">${[0,1,2,3].map(i=>`<option value="${i}"${i===skinTone?" selected":""}>Tono ${i+1}</option>`).join("")}</select></label><span class="note">`+CAM_HELP+`</span>`:"")+`</p>`;
- h+=`<div class="cols">`;
- ["Portero 1","Jugadores 1","Portero 2","Jugadores 2"].forEach((name,k)=>{const o=k0+62*k;h+=`<div class="kit"><h3 style="margin-top:0">${name}</h3>`;
-  if(afs)h+=`<canvas id="kv${k}" width="512" height="256" style="width:100%;height:auto;background:var(--ln)"></canvas>${kitView==="3d"?camBar("kv"+k):""}<p class="note"><span id="ki${k}">Cargando…</span> <button data-png="${k}">Guardar PNG</button></p>`;
+ const KN=["Portero 1","Jugadores 1","Portero 2","Jugadores 2"];
+ h+=`<div class="sub">`+KN.map((n,k)=>`<button type="button" data-ks="${k}"${k===kitSel?' class="on"':""}>${n}</button>`).join("")+`</div>`;
+ KN.forEach((name,k)=>{const o=k0+62*k;h+=`<div class="kit kitrow" data-kc="${k}"${k===kitSel?"":" hidden"}>`;
+  if(afs)h+=`<div class="kview${kitView==="3d"?" d3":""}"><canvas id="kv${k}" width="512" height="256"></canvas>${kitView==="3d"?camBar("kv"+k):""}<p class="note"><span id="ki${k}">Cargando…</span> <button data-png="${k}">Guardar PNG</button></p></div>`;
+  h+=`<div class="kopts">`;
   for(const[g,off,names]of COLORS)h+=`<div class="f"><span>${g}</span><span>`+names.map((n,i)=>{const p=o+off+2*i;return ctl(hex(u16(kb,p)),v=>{const c=[1,3,5].map(j=>parseInt(v.substr(j,2),16)>>3);w16(kb,p,u16(kb,p)&0x8000|c[0]|c[1]<<5|c[2]<<10);done()},{color:1,norender:1,title:g+" "+n})}).join("")+`</span></div>`;
-  h+=KB.map(([off,n])=>row(n,ctl(kb[o+off],v=>{kb[o+off]=v;done()},{norender:1}))).join("")+`</div>`});
- return h+`</div><p class="note">Los valores numéricos son los índices internos del juego. "Licencia" distinta de 0 = el juego usa el gráfico propio del equipo; 0 = arma la camiseta por capas.</p>`}
+  h+=`<div class="grid">`+KB.map(([off,n])=>row(`${n} (0–${KMAX[off]})`,ctl(kb[o+off],v=>{kb[o+off]=v;done()},{norender:1,hi:KMAX[off]}))).join("")+`</div></div></div>`});
+ return h+`<p class="note">Los valores numéricos son los índices internos del juego. "Licencia" distinta de 0 = el juego usa el gráfico propio del equipo; 0 = arma la camiseta por capas.</p>`}
 
 /* ---------- vista de kits (texturas de 0_text), igual que arma el juego ---------- */
 const LIC_LIST=[4,6,8,13,15,26,27,44,53,55,56,64,74,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,165,166,167,169,170,171,172,173,174,175,176,179,180,184,185,270,271,272,273];
@@ -1509,9 +1528,88 @@ $("view").addEventListener("click",async e=>{if(e.target.id!=="faceExp"||!faceDa
  for(const id of faceData.files)try{out.push(["unnamed_"+id+".bin",await afsEntry(id)])}catch(x){}
  if(out.length)download(zipStore(out),"cara_"+faceData.files.join("_")+".zip")});
 
+/* ---------- importar ---------- */
+/* 1) un jugador de OTRO Option File sobre el que esta seleccionado, como en los editores PESFan */
+let ifile=null,ipick=-1,iq="",impOpen=false,impMsg="",iopt={name:true,look:true,abil:true};
+const offIn=id=>id>=32768?O.edited+124*(id-32768):O.players+124*id;
+const srcName=id=>td16.decode(ifile.w.subarray(offIn(id),offIn(id)+32)).split("\0")[0];
+function srcList(){const q=iq.toLowerCase();let ids=[];for(let i=1;i<5000;i++)ids.push(i);for(let i=32768;i<32952;i++)ids.push(i);
+ return ids.filter(i=>{const n=srcName(i);return n&&(!q||String(i)===q||n.toLowerCase().includes(q))})}
+const srcOptions=()=>{const l=srcList();if(!l.includes(ipick))ipick=l[0]??-1;
+ return l.slice(0,300).map(i=>`<option value="${i}"${i===ipick?" selected":""}>${i} · ${esc(srcName(i))}</option>`).join("")+(l.length>300?`<option disabled>${l.length-300} más: usa el buscador</option>`:"")};
+function impBlock(id){let h=`<details id="impBox"${impOpen?" open":""}><summary>Importar desde otro Option File</summary><p><button type="button" id="impOpenFile">${ifile?"Cambiar de archivo":"Elegir Option File…"}</button> ${ifile?`<span class="note">${esc(ifile.name)}</span>`:""}</p>`;
+ if(ifile){
+  h+=`<p><input id="impQ" placeholder="Buscar por nombre o ID" value="${esc(iq)}"></p><p><select id="impSel" size="8" style="min-width:320px">${srcOptions()}</select></p><p>`
+  +[["name","Nombre y nombre en camiseta"],["look","Apariencia"],["abil","Habilidades, posiciones y datos"]].map(([k,n])=>`<label style="margin-right:14px"><input type="checkbox" data-iopt="${k}"${iopt[k]?" checked":""}> ${n}</label>`).join("")
+  +`</p><p><button type="button" id="impGo">Importar sobre ${esc(pName(id))} (ID ${id})</button></p>`}
+ return h+(impMsg?`<p class="note">${esc(impMsg)}</p>`:"")+`</details>`}
+function importPlayer(id){const from=offIn(ipick),to=pOff(id),src=ifile.w,all=iopt.name&&iopt.look&&iopt.abil;
+ if(all){const keep=of.slice(to,to+48);of.set(src.subarray(from,from+124),to);if(!srcName(ipick))of.set(keep,to)}
+ else{if(iopt.abil){const look=LOOK.flatMap(g=>g[1]).map(f=>F[f[0]]).filter(Boolean),old=look.map(f=>getBits(of,to,f.bit,f.w)),
+     flags=["nameEdited","shirtEdited"].filter(n=>F[n]).map(n=>[F[n],getBits(of,to,F[n].bit,F[n].w)]);
+    of.set(src.subarray(from+48,from+124),to+48);look.forEach((f,i)=>setBits(of,to,f.bit,f.w,old[i]));flags.forEach(([f,v])=>setBits(of,to,f.bit,f.w,v))}
+  if(iopt.look)for(const g of LOOK)for(const[n]of g[1])if(F[n])setBits(of,to,F[n].bit,F[n].w,getBits(src,from,F[n].bit,F[n].w));
+  if(iopt.name&&srcName(ipick)){of.set(src.subarray(from,from+48),to);for(const n of["nameEdited","shirtEdited"])if(F[n])setBits(of,to,F[n].bit,F[n].w,1)}}
+ touch()}
+$("view").addEventListener("toggle",e=>{if(e.target.id==="impBox")impOpen=e.target.open},true);
+$("view").addEventListener("input",e=>{if(e.target.id==="impQ"){iq=e.target.value;$("impSel").innerHTML=srcOptions()}});
+$("view").addEventListener("change",e=>{if(e.target.id==="impSel")ipick=+e.target.value;const k=e.target.dataset.iopt;if(k)iopt[k]=e.target.checked;
+ const m=e.target.dataset.iof;if(m)imOf[m]=e.target.checked});
+$("view").addEventListener("click",e=>{const t=e.target;
+ if(t.id==="impOpenFile"){const inp=document.createElement("input");inp.type="file";inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
+    try{ifile={w:decodeOF(new Uint8Array(await f.arrayBuffer())),name:f.name};ipick=sel.players;iq="";impMsg="";impOpen=true;render()}catch(x){alert(x.message)}};inp.click()}
+ else if(t.id==="impGo"){const id=sel.players;if(ipick<0)return alert("Elige un jugador del otro archivo.");
+   if(!iopt.name&&!iopt.look&&!iopt.abil)return alert("Marca qué quieres importar.");
+   const n=srcName(ipick);importPlayer(id);impMsg="Importado "+n+" (ID "+ipick+") sobre el ID "+id+". Falta guardar.";const sc=$("view").scrollTop;render();$("view").scrollTop=sc}});
+
+/* 2) del Option File abierto a la base de datos, como «OF Import» del PES Team Editor en VB.NET */
+let imOf={players:false,squad:false,num:false,form:false,kits:false,crowd:false,stad:false,names:false,stadNames:false},imReport="";
+const IMOF=[["players","Jugadores","Nombre, camiseta, habilidades, posiciones y apariencia de todos los jugadores (no los creados, que no existen en 0_text)."],
+ ["squad","Plantillas (traspasos)","Quién juega en cada equipo y en qué orden."],["num","Dorsales","El número de cada jugador en su equipo."],
+ ["form","Formaciones y tácticas","Posiciones en la cancha, estrategias y lanzadores."],["kits","Camisetas (kits)","La configuración de los kits de selecciones y clubes."],
+ ["crowd","Color de hinchada","Solo clubes con color cambiado en el Option File. En el Option File ese color vuelve a «por defecto» para que el juego use el de 0_text."],
+ ["stad","Estadio de cada club","Solo los clubes con estadio cambiado en el Option File."],["names","Nombres de clubes","Nombre y abreviatura editados en el Option File; se escriben en el pes6.exe."],
+ ["stadNames","Nombres de estadios","Se escriben en el pes6.exe."]];
+function vImpOF(){const needExe=k=>(k==="names"||k==="stadNames")&&!exe;
+ return `<h2>Importar del Option File a la base de datos</h2><p class="note">Copia del Option File abierto a 0_text (y al exe cuando se indica). No se graba nada en disco hasta que guardes.</p>`
+  +IMOF.map(([k,n,d])=>`<p><label><input type="checkbox" data-iof="${k}"${imOf[k]&&!needExe(k)?" checked":""}${needExe(k)?" disabled":""}> <b>${n}</b></label><br><span class="note">${d}${needExe(k)?" Necesita el pes6.exe abierto.":""}</span></p>`).join("")
+  +`<p><button type="button" id="iofAll">Marcar todo</button> <button type="button" id="iofGo">Importar a la base de datos</button></p>`+(imReport?`<div class="card">${imReport}</div>`:"")}
+function importFromOF(opt){commit();const src=S.of.w,d=S.db,w=d.w,n={},skip=[];const add=k=>n[k]=(n[k]||0)+1;
+ if(opt.players)for(let i=1;i<nPlayers();i++){const o=O.players+124*i;if(sameBytes(src,w,o,124)||src.subarray(o,o+124).every(b=>!b))continue;w.set(src.subarray(o,o+124),o);add("players")}
+ for(let t=0;t<204;t++){
+  if(opt.squad||opt.num||opt.form){const a=canon(src,t),b=canon(w,t),before=cjson(w,t),had=new Set(b.ids);
+   const empty=a.ids.every(id=>!id),bad=a.ids.some(id=>id>=nPlayers()&&!had.has(id));
+   if(!empty){
+    if(opt.squad){if(bad)skip.push(teamName(t));else{const num=new Map(b.ids.map((id,i)=>[id,b.num[i]]));
+      b.num=a.ids.map((id,i)=>num.has(id)&&id?num.get(id):a.num[i]);b.ids=a.ids.slice();add("squad")}}
+    if(opt.num){const num=new Map(a.ids.map((id,i)=>[id,a.num[i]]));b.num=b.ids.map((id,i)=>id&&num.has(id)?num.get(id):b.num[i])}
+    if(opt.form){b.f=a.f;b.k=a.k;b.st=a.st;b.ad=a.ad}
+    putCanon(b,w,t);if(cjson(w,t)!==before)add("teams")}}
+  if(opt.kits){const o=kitBase(t);if(!sameBytes(src,w,o,248)&&!src.subarray(o,o+248).every(b=>!b)){w.set(src.subarray(o,o+248),o);add("kits")}}
+  if(t>=64){const c=clubRec(t);
+   if(opt.stad&&src[c+83]&&src[c+81]<36&&w[c+81]!==src[c+81]){w[c+81]=src[c+81];add("stad")}
+   if(opt.crowd&&src[c+82]){const col=part(49,1);if(col&&t<col.length){col[t]=src[c+80];src[c+82]=0;S.of.dirty=true;add("crowd")}}
+   if(opt.names&&exe&&src[c+56]){const a=cstr(src,c,49),ab=cstr(src,c+49,4);let ok=true,ch=false;
+     for(const[k,v]of[[0,a],[4,ab]])if(v&&exeStr(u32(exe,E.teams+16*t+k))?.s!==v){if(setTeamName(t,k,v))ch=true;else ok=false}
+     if(ch)add("names");if(!ok)skip.push(teamName(t)+" (no entra el nombre en el exe)")}}}
+ if(opt.stadNames&&exe)for(let i=0;i<36;i++){const a=cstr(src,O.stad+61*i,61),at=E.stadNames+61*i;if(a&&a!==cstr(exe,at,61)){setFixed(exe,at,61,a);exeDirty=true;add("stadNames")}}
+ if(opt.names||opt.stadNames)dbNames();
+ /* se pasa a 0_text ya mismo, para que no cuente como cambio pendiente hacia el Option File */
+ const stay=view;flushDB();if(stay==="of")S.of.base=S.of.w.slice();
+ return{n,skip:[...new Set(skip)]}}
+$("view").addEventListener("click",e=>{const id=e.target.id;
+ if(id==="iofAll"){const on=IMOF.some(([k])=>!imOf[k]);for(const[k]of IMOF)imOf[k]=on;render()}
+ else if(id==="iofGo"){const opt={...imOf};if(!exe)opt.names=opt.stadNames=false;if(!Object.values(opt).some(x=>x))return alert("Marca al menos una opción.");
+  if(!confirm("Se reemplazarán en la base de datos los datos marcados con los del Option File. ¿Continuar?"))return;
+  const{n,skip}=importFromOF(opt),L={players:"jugadores",squad:"plantillas revisadas",teams:"equipos con plantilla, dorsales o formación cambiados",kits:"kits",stad:"estadios de club",crowd:"colores de hinchada",names:"nombres de clubes",stadNames:"nombres de estadios"};
+  delete n.squad;const l=Object.entries(n).map(([k,v])=>`<li>${v} ${L[k]}</li>`).join("");
+  imReport=(l?`<p><b>Importado:</b></p><ul>${l}</ul><p>Falta guardar: «Guardar 0_text»${n.names||n.stadNames?", «Guardar exe»":""}${n.crowd?" y «Guardar Option File»":""}.</p>`:"<p>No había nada distinto para importar.</p>")
+   +(skip.length?`<p class="warn">No se pasaron (jugadores creados o sin lugar): ${skip.map(esc).join(", ")}</p>`:"");
+  status();render()}});
+
 /* ---------- general ---------- */
-const TABS={players:"Jugadores",teams:"Equipos y formaciones",kits:"Kits",stad:"Estadios",league:"Ligas",off:"Árbitros y presidentes",diff:"Diferencias",csv:"CSV",afs:"0_text.afs"};
-const tabs=()=>Object.entries(TABS).filter(([k])=>!(k==="diff"&&!(S.of&&S.db)));
+const TABS={players:"Jugadores",teams:"Equipos y formaciones",kits:"Kits",stad:"Estadios",league:"Ligas",off:"Árbitros y presidentes",diff:"Diferencias",imp:"Importar OF",csv:"CSV",afs:"0_text.afs"};
+const tabs=()=>Object.entries(TABS).filter(([k])=>!((k==="diff"||k==="imp")&&!(S.of&&S.db)));
 $("tabs").onclick=e=>{const k=e.target.dataset.t;if(k){tab=k;render(true)}};
 $("filter").onchange=()=>fillList();$("search").oninput=()=>fillList();
 $("list").onclick=e=>{const d=e.target.closest("[data-i]");if(!d)return;sel[tab]=+d.dataset.i;selPos=1;render();$("view").scrollTop=0};
@@ -1529,7 +1627,7 @@ function render(newTab){
  $("filter").hidden=tab!=="players";
  if(needList){const f=$("filter").value;if(tab==="players"){$("filter").innerHTML=`<option value="">Todos los jugadores</option>`+[...teamList(),...hidList().filter(hidSquad)].map(t=>`<option value="${t}">${esc(teamName(t))}</option>`).join("");$("filter").value=f}
   if(newTab)$("search").value="";fillList()}
- $("view").innerHTML=tab==="players"?vPlayer(sel.players):tab==="teams"?vTeam(sel.teams):tab==="kits"?vKits(sel.kits):tab==="stad"?vStad():tab==="league"?vLeague():tab==="diff"?vDiff():tab==="csv"?vCsv():tab==="off"?vOff():vAfs();drawKits();drawFace()}
+ $("view").innerHTML=tab==="players"?vPlayer(sel.players):tab==="teams"?vTeam(sel.teams):tab==="kits"?vKits(sel.kits):tab==="stad"?vStad():tab==="league"?vLeague():tab==="diff"?vDiff():tab==="imp"?vImpOF():tab==="csv"?vCsv():tab==="off"?vOff():vAfs();drawKits();drawFace()}
 $("view").addEventListener("click",e=>{if(e.target.id==="wExe")openFile("exe")});
 /* ---------- CSV ----------
    El de jugadores usa las columnas y valores de PES5_WE9_LE_OF_Team_Editor (moth1995).
