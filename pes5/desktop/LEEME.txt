@@ -1,0 +1,11 @@
+PES Team Editor (PES5 / WE9) como programa (.exe): Go + WebView2.
+
+Compilar: doble clic en build.bat (necesita Go 1.26 o posterior e Internet la primera vez).
+  - Copia ..\PESTeamEditor_PES5.html a esta carpeta y lo incrusta en el exe.
+  - Resultado: ..\PESTeamEditor_PES5.exe
+
+Uso: dejar PESTeamEditor_PES5.exe en la carpeta pes5, dentro de la carpeta del juego, y abrirlo.
+  - Si junto al exe hay un PESTeamEditor_PES5.html, se usa ese archivo (se actualiza sin recompilar).
+  - Requiere Microsoft Edge WebView2 Runtime (Windows 10/11 ya lo trae).
+  - Registro: PESTeamEditor_PES5.log junto al exe. Puertos locales 8801-8809 (solo 127.0.0.1).
+  - Guardar antes de cerrar la ventana: al cerrarla no avisa.

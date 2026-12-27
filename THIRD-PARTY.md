@@ -34,4 +34,5 @@ necesarias para leer y mostrar los archivos del usuario. Cada usuario necesita s
 ## Miniaturas del editor de kits
 
 `src/kicons.json` contiene recortes de gráficos de Pro Evolution Soccer 6 (© Konami), usados solo para identificar
-las opciones de cada parte del kit. No están cubiertos por la licencia GPL de este proyecto.
+las opciones de cada parte del kit. `pes5/src/kicons.json` hace lo mismo con gráficos de Pro Evolution Soccer 5 / Winning Eleven 9 (© Konami).
+No están cubiertos por la licencia GPL de este proyecto.

@@ -10,6 +10,7 @@ if errorlevel 1 (
 rem Copia la pagina y la ayuda de la carpeta de arriba (el programa las incrusta al compilar).
 copy /y "..\PESTeamEditor.html" "." >nul
 copy /y "..\FAQ.html" "." >nul
+copy /y "..\FAQ_en.html" "." >nul
 go mod tidy
 if errorlevel 1 (
   echo Fallo la descarga o preparacion de dependencias.

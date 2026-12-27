@@ -6,7 +6,8 @@
 $ErrorActionPreference = 'Stop'
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Html = Join-Path $ScriptDir 'PESTeamEditor.html'
-if (-not (Test-Path $Html)) { Write-Host "No encuentro $Html" -ForegroundColor Red; exit 1 }
+$Es = (Get-UICulture).TwoLetterISOLanguageName -eq 'es'
+if (-not (Test-Path $Html)) { Write-Host $(if ($Es) { "No encuentro $Html" } else { "$Html not found" }) -ForegroundColor Red; exit 1 }
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
@@ -20,12 +21,12 @@ foreach ($tryPort in 8791..8799) {
         $listener = $l; $port = $tryPort; break
     } catch { }
 }
-if ($listener -eq $null) { Write-Host 'No se pudo abrir ningun puerto (8791-8799).' -ForegroundColor Red; exit 1 }
+if ($listener -eq $null) { Write-Host $(if ($Es) { 'No se pudo abrir ningun puerto (8791-8799).' } else { 'Could not open any port (8791-8799).' }) -ForegroundColor Red; exit 1 }
 
 $url = "http://localhost:$port/"
-Write-Host "PES Team Editor funcionando en $url" -ForegroundColor Green
-Write-Host 'Cierra esta ventana (o pulsa Ctrl+C) para detener el servidor.'
-try { Start-Process $url } catch { Write-Host "Abre manualmente: $url" }
+Write-Host $(if ($Es) { "PES Team Editor funcionando en $url" } else { "PES Team Editor running at $url" }) -ForegroundColor Green
+Write-Host $(if ($Es) { 'Cierra esta ventana (o pulsa Ctrl+C) para detener el servidor.' } else { 'Close this window (or press Ctrl+C) to stop the server.' })
+try { Start-Process $url } catch { Write-Host $(if ($Es) { "Abre manualmente: $url" } else { "Open manually: $url" }) }
 
 $script:Allowed = @()      # archivos que el editor puede leer y guardar (rutas completas)
 
@@ -95,31 +96,31 @@ function New-Owner {
     return $f
 }
 
-function Pick-File($kind) {
+function Pick-File($kind, $en) {
     $dlg = New-Object System.Windows.Forms.OpenFileDialog
     if ($kind -eq 'afs') {
-        $dlg.Title = 'Abrir 0_text.afs'
+        $dlg.Title = if ($en) { 'Open 0_text.afs' } else { 'Abrir 0_text.afs' }
         $dlg.Filter = 'AFS (*.afs)|*.afs'
         $start = Join-Path (Split-Path -Parent $ScriptDir) 'dat'
     } elseif ($kind -eq 'sles') {
-        $dlg.Title = 'Abrir SLES de PES6 (PlayStation 2)'
-        $dlg.Filter = 'PlayStation 2 (SLES*;SLUS*;SLPM*)|SLES*;SLUS*;SLPM*|Todos los archivos (*.*)|*.*'
+        $dlg.Title = if ($en) { 'Open SLES of PES6 (PlayStation 2)' } else { 'Abrir SLES de PES6 (PlayStation 2)' }
+        $dlg.Filter = if ($en) { 'PlayStation 2 (SLES*;SLUS*;SLPM*)|SLES*;SLUS*;SLPM*|All files (*.*)|*.*' } else { 'PlayStation 2 (SLES*;SLUS*;SLPM*)|SLES*;SLUS*;SLPM*|Todos los archivos (*.*)|*.*' }
         $start = ''
     } elseif ($kind -eq 'over') {
-        $dlg.Title = 'Abrir OVER.AFS'
+        $dlg.Title = if ($en) { 'Open OVER.AFS' } else { 'Abrir OVER.AFS' }
         $dlg.Filter = 'AFS (*.afs)|*.afs'
         $start = ''
     } elseif ($kind -eq 'exe') {
-        $dlg.Title = 'Abrir pes6.exe'
-        $dlg.Filter = 'Ejecutable (*.exe)|*.exe'
+        $dlg.Title = if ($en) { 'Open pes6.exe' } else { 'Abrir pes6.exe' }
+        $dlg.Filter = if ($en) { 'Executable (*.exe)|*.exe' } else { 'Ejecutable (*.exe)|*.exe' }
         $start = Split-Path -Parent $ScriptDir
     } elseif ($kind -eq 'of2') {
-        $dlg.Title = 'Abrir Option File de PlayStation 2'
-        $dlg.Filter = 'Todos los archivos (*.*)|*.*|Partidas (*.psu;*.xps)|*.psu;*.xps'
-        $start = ''
+        $dlg.Title = if ($en) { 'Open PCSX2 memory card or PlayStation 2 Option File' } else { 'Abrir memory card de PCSX2 u Option File de PlayStation 2' }
+        $dlg.Filter = if ($en) { 'Memory cards and saves (*.ps2;*.psu;*.xps)|*.ps2;*.psu;*.xps|All files (*.*)|*.*' } else { 'Memory card y partidas (*.ps2;*.psu;*.xps)|*.ps2;*.psu;*.xps|Todos los archivos (*.*)|*.*' }
+        $start = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PCSX2\memcards'
     } else {
-        $dlg.Title = 'Abrir Option File (KONAMI-WIN32PES6OPT)'
-        $dlg.Filter = 'Todos los archivos (*.*)|*.*'
+        $dlg.Title = if ($en) { 'Open Option File (KONAMI-WIN32PES6OPT)' } else { 'Abrir Option File (KONAMI-WIN32PES6OPT)' }
+        $dlg.Filter = if ($en) { 'All files (*.*)|*.*' } else { 'Todos los archivos (*.*)|*.*' }
         $start = Get-SaveDir
     }
     if ($start -and [IO.Directory]::Exists($start)) { $dlg.InitialDirectory = $start }
@@ -205,6 +206,8 @@ while ($listener.IsListening) {
         } elseif ($route -eq '/' -or $route -eq '/index.html' -or $route -eq '/PESTeamEditor.html') {
             $pageBytes = [IO.File]::ReadAllBytes($Html)
             Send-Bytes $res 200 $pageBytes 'text/html; charset=utf-8'
+        } elseif ($route -eq '/FAQ_en.html') {
+            Send-Bytes $res 200 ([IO.File]::ReadAllBytes((Join-Path $ScriptDir 'FAQ_en.html'))) 'text/html; charset=utf-8'
         } elseif ($route -eq '/FAQ.html') {
             Send-Bytes $res 200 ([IO.File]::ReadAllBytes((Join-Path $ScriptDir 'FAQ.html'))) 'text/html; charset=utf-8'
         } elseif ($route -eq '/api/ping') {
@@ -225,7 +228,7 @@ while ($listener.IsListening) {
                 $dlgKind = $pickKind
                 if ($pickKind -eq 'exe' -and (Get-Param $req.Url 'plat') -eq 'ps2') { $dlgKind = 'sles' }
                 if ($pickKind -eq 'of' -and (Get-Param $req.Url 'plat') -eq 'ps2') { $dlgKind = 'of2' }
-                $chosen = Pick-File $dlgKind
+                $chosen = Pick-File $dlgKind ((Get-Param $req.Url 'lang') -eq 'en')
                 if ($chosen) {
                     Add-Allowed $chosen
                     $items = @('"path":' + (Json-Str $chosen))

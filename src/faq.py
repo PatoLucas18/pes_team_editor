@@ -1,7 +1,8 @@
 import html, os
 U="https://foro.pesretro.net/thread-11364.html"
 S=[("Empezar",[
-("¿Qué hace el PES Team Editor?","<p>Edita PES6 de PC: jugadores, plantillas, formaciones y tácticas, equipos, estadios y kits. No sirve para PES5, WE9 ni PS2.</p>"),
+("¿Qué hace el PES Team Editor?","<p>Edita PES6 de PC y PlayStation 2: jugadores, plantillas, formaciones y tácticas, equipos, estadios y kits. La versión se elige arriba a la derecha. Para PES5 y WE9 está el editor de la carpeta <code>pes5</code>.</p>"),
+("¿Cómo abro el Option File de una memory card de PCSX2?","<p>Con la versión PlayStation 2, «Abrir memory card / Option File» (o menú Archivo → Abrir Option File). Elige la <code>.ps2</code>, normalmente en <code>Documentos\\PCSX2\\memcards</code>, y después el Option File de la lista; los de otros juegos salen en gris. Al guardar solo se cambia esa partida. Cierra PCSX2 antes de guardar. También se abren <code>.psu</code>, <code>.xps</code> y los datos sueltos; <code>.max</code> no.</p>"),
 ("¿Cómo lo abro?","<p>Copia la carpeta <code>PESTeamEditor</code> dentro de la carpeta del juego y ejecuta <code>PESTeamEditor-run.bat</code>. Se abre en el navegador y carga <code>pes6.exe</code>, <code>0_text.afs</code> y, si lo encuentra, el Option File. Deja abierta la ventana negra mientras lo uses.</p>"),
 ("¿Necesito el Option File?","<p>No. La base de datos (<code>pes6.exe</code> y <code>0_text.afs</code>) es lo principal. El Option File se abre aparte con «Abrir Option File (opcional)».</p>"),
 ("¿Funciona sin el servidor, abriendo solo el HTML?","<p>Sí en parte: hay que elegir los archivos a mano y la edición de <code>0_text.afs</code> solo funciona con el servidor local.</p>")]),
@@ -9,7 +10,7 @@ S=[("Empezar",[
 ("¿Cuándo se escribe en disco?","<p>Solo al pulsar «Guardar exe», «Guardar 0_text» o «Guardar Option File».</p>"),
 ("¿Hace copia de seguridad?","<p>Con el servidor, la primera vez crea <code>archivo.editor.bak</code> junto al original, y del Option File guarda además una copia con fecha en cada guardado. Aun así, conviene que tengas tu propia copia.</p>"),
 ("No me deja guardar","<p>Cierra el juego y vuelve a intentar. Si el juego está abierto, los archivos pueden estar en uso.</p>"),
-("Tengo base de datos y Option File, ¿cuál manda?","<p>El selector «Ver» decide cuál se muestra. Al guardar puedes sincronizar todo (gana lo que estás viendo) o pasar solo tus cambios. La pestaña «Diferencias» muestra en qué no coinciden.</p>"),
+("Tengo base de datos y Option File, ¿cuál manda?","<p>El menú Ver → Datos de decide cuál se muestra; aparece cuando están cargadas las dos cosas. Al guardar puedes sincronizar todo (gana lo que estás viendo) o pasar solo tus cambios. La pestaña «Diferencias» muestra en qué no coinciden.</p>"),
 ("¿Se pasan los jugadores creados a 0_text?","<p>No, porque no existen en la base de datos. El editor avisa qué plantillas quedaron sin pasar.</p>")]),
 ("Equipos y kits",[
 ("¿Cómo cambio el color de hinchada?","<p>Pestaña «Equipos y formaciones», elige el equipo, sección «Datos del equipo», tarjeta «Color de hinchada». El juego usa una paleta fija, así que se elige entre esos colores. Guarda con «Guardar 0_text».</p><p><b>Después, en el juego:</b> entra al menú Editar y pon el color de hinchada por defecto del equipo, para que use la configuración nueva de <code>0_text.afs</code>.</p>"),
@@ -41,14 +42,59 @@ S=[("Empezar",[
 ("«No parece el pes6.exe de PES6»","<p>El editor busca las tablas en el lugar del <code>pes6.exe</code> original. Un ejecutable muy modificado puede no coincidir. Publica en el tema qué parche usas.</p>"),
 ("Hay jugadores que salen sin nombre","<p>El editor toma el nombre del archivo de licencia de <code>0_text.afs</code> cuando la base no lo tiene. Si sigue sin nombre, tampoco figura allí.</p>"),
 ("¿Se probó dentro del juego?","<p>Todavía no por completo. Prueba primero sobre una copia del juego.</p>")])]
-h='''<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PES Team Editor · Preguntas frecuentes</title>
+S_EN=[("Getting started",[
+("What does PES Team Editor do?","<p>It edits PES6 for PC and PlayStation 2: players, squads, formations and tactics, teams, stadiums and kits. Pick the version at the top right. For PES5 and WE9 use the editor in the <code>pes5</code> folder.</p>"),
+("How do I change the language?","<p>View menu → Idioma / Language: Español or English. The page reloads, so save your changes first. CSV files keep the same format in both languages.</p>"),
+("How do I open the Option File on a PCSX2 memory card?","<p>With the PlayStation 2 version, use “Open memory card / Option File” (or File → Open Option File). Choose the <code>.ps2</code>, usually in <code>Documents\\PCSX2\\memcards</code>, then the Option File from the list; those of other games are greyed out. Saving only changes that save. Close PCSX2 before saving. <code>.psu</code>, <code>.xps</code> and raw data can be opened too; <code>.max</code> cannot.</p>"),
+("How do I open it?","<p>Copy the <code>PESTeamEditor</code> folder into the game folder and run <code>PESTeamEditor-run.bat</code>. It opens in the browser and loads <code>pes6.exe</code>, <code>0_text.afs</code> and, if found, the Option File. Keep the black window open while you use it.</p>"),
+("Do I need the Option File?","<p>No. The database (<code>pes6.exe</code> and <code>0_text.afs</code>) is the main thing. The Option File is opened separately with “Open Option File (optional)”.</p>"),
+("Does it work without the server, opening just the HTML?","<p>Partly: you have to choose the files by hand, and editing <code>0_text.afs</code> only works with the local server.</p>")]),
+("Saving and backups",[
+("When is anything written to disk?","<p>Only when you press “Save exe”, “Save 0_text” or “Save Option File”.</p>"),
+("Does it make a backup?","<p>With the server, the first time it creates <code>file.editor.bak</code> next to the original, and for the Option File it also keeps a dated copy on every save. Even so, keep your own copy.</p>"),
+("It does not let me save","<p>Close the game and try again. While the game is running the files may be in use.</p>"),
+("I have database and Option File: which one wins?","<p>View → Data from chooses which one is shown; it appears when both are loaded. When saving you can sync everything (what you are viewing wins) or copy only your changes. The “Differences” tab shows where they do not match.</p>"),
+("Are created players copied to 0_text?","<p>No, because they do not exist in the database. The editor tells you which squads were not copied.</p>")]),
+("Teams and kits",[
+("How do I change the crowd color?","<p>“Teams and formations” tab, choose the team, “Team data” section, “Crowd color” card. The game uses a fixed palette, so you pick one of those colors. Save with “Save 0_text”.</p><p><b>Then, in the game:</b> go to the Edit menu and set the team's crowd color to default, so it uses the new setting from <code>0_text.afs</code>.</p>"),
+("How do I move a team to another league?","<p>“Leagues” tab: choose two clubs and press “Swap”. Each league has a fixed number of slots, so a team goes in where another comes out. Names, squad, formation, kits, stadium, crowd, banner and chant move. Save 0_text and the exe (and the Option File if it is open). Whatever Kitserver assigns by team number does not move.</p>"),
+("How do I order the squad?","<p>In the team, “Squad” section: drag from ⠿ or use ▲ and ▼. The first 11 are the starters. Shirt number, captaincy and set pieces go with the player. When dragging you can choose between moving (the rest shift) or swapping the two.</p>"),
+("Where are the hidden teams?","<p>In “Teams and formations”, from 221 onwards, with “View” set to “Database”. Kits can be edited from 221 to 273. Teams 254 to 273 have their own formation (the others use the shared one) and 272 to 279 have a squad. The squads of 254 to 269 are not in the files: the game builds them.</p>"),
+("What is the base salary?","<p>It is the number in file 55 that the game uses to work out the Master League salary: (base − 10) × a value from the growth type curve for the age × 1.7, plus 160. Then 2%, 5% or 8% is added depending on fame. Japanese and Korean players earn 350. The player record shows that “estimated starting salary”; it can change as the season goes on. The “group” next to the base is not identified yet.</p>"),
+("Can I edit the International Challenge national teams?","<p>Yes. The 17 national teams that only appear in that mode (Bosnia, Estonia, Israel… Uzbekistan) and their players appear at the end of the lists when “View” is set to “Database”. They are saved with “Save 0_text” (and “Save exe” if you change their name). They are not in the Option File.</p>"),
+("Are there formations inside pes6.exe?","<p>Yes. There is a formation shared by teams 221 to 253 (ML United and the rest) and the game's internal ones: it appears at the end of the team list, saying who uses it. France and Ghana also have their “Formation A” in the exe. They are saved with “Save exe” and only show with “View” set to “Database”.</p>"),
+("I saved my changes and they do not show in the game","<p>The Option File may still be using the old data. After saving, go to the game's Edit menu and set what you changed back to default (crowd color, kits, banner, stadium and other team data) so the new values apply.</p><p>Back up the Option File first: setting something to default loses whatever you had customised in it.</p>"),
+("The 3D view does not look like in the game","<p>It is approximate: it shows no numbers or names and simplifies skin, boots and collar.</p>")]),
+("Referees and presidents",[
+("Where are they edited?","<p>In the “Referees and presidents” tab: 81 referees and 22 president records (2 presidents for each of 11 competition groups), all inside <code>pes6.exe</code>. Then press “Save exe”. Referee names are only shown.</p>"),
+("How do I use them in Referee Server or Trophy Server?","<p>Use “Export this one” or “Export all” and unzip into <code>Kitserver\\GDB\\referees</code> or <code>Kitserver\\GDB\\trophy</code>. Then assign the folder in <code>map.txt</code> or <code>map_president.txt</code>. A referee has <code>referee.txt</code> and <code>referee.ref</code>; a president, <code>president.txt</code> and <code>president.pre</code>. If the face is one from the game, <code>face.bin</code> and <code>hair.bin</code> taken from 0_text are added.</p>"),
+("I changed referee.txt and nothing changes in the game","<p>If the folder has <code>referee.ref</code>, Referee Server uses that full record over the text. Delete <code>referee.ref</code> so that <code>referee.txt</code> applies.</p>")]),
+("Face and hair in 3D",[
+("How do I see a player's face?","<p>In the player record, under Appearance, tick “Show face and hairstyle in 3D” (it is off by default so loading stays light). Drag to rotate. It is also available for referees and presidents. It reads only <code>0_text</code>, without Kitserver files, and works for all three face types, including “Build”.</p>"),
+("The first time takes long","<p>It reads the face and hair textures from 0_text. If your 0_text has them somewhere else, it searches the whole file.</p>"),
+("Is it the same as in the game?","<p>It is approximate. It uses the textures and palettes in 0_text for hair, beard, eyes and skin, but head size, caps, glasses and hairbands are not shown yet. The neck and part of the nape may be missing.</p>")]),
+("Fixes",[
+("Face shape, face number, eye type, own hair, finger band and glasses were wrong","<p>Versions before 23 December 2026 read them from the wrong positions: the face always showed as “Build” and the eyes as type 1. This is fixed. If you changed any of those fields with the old version and saved, check those players or restore the <code>.editor.bak</code> copy.</p>")]),
+("CSV",[
+("Is it compatible with moth1995's WE9 editor?","<p>The player CSV uses the same columns, plus <code>PES6 HAIR ID</code> at the end. It has not been tested yet with that program or inside WE9.</p>"),
+("How do I export by player, by team or by type?","<p>In the “CSV” tab choose “Everything”, “One team” or “One player” and tick the data types. You get one file per type; several come together in a ZIP. With “Everything” you can also split by team. The player and team records have their own export button.</p><p>To import, unzip and choose one or more CSVs: each one is recognized by its columns. Then save.</p>"),
+("How do I export names and chants?","<p>Tick “Team names” and “Chants” in the “CSV” tab. They use the columns of the previous PES Team Editor (ID, SHORT NAME, NAME and # ID TEAM, ADX id, AFS NAME), so you can also import its files. Then press “Save exe”.</p><p>Names share a fixed space inside the exe. If longer names leave no room, the message tells you which one did not fit.</p>"),
+("Do I import by ID or by name?","<p>By ID if the file came from PES6. By name if it comes from WE9, because the IDs do not match; repeated or empty names are skipped with a warning. Hairstyles, faces and boots may not correspond.</p>")]),
+("Errors",[
+("“incorrect data check” when loading 0_text","<p>It was an error in the previous PES Team Editor. This editor opens those files even if the checksum is wrong.</p>"),
+("“This does not look like the PES6 pes6.exe”","<p>The editor looks for the tables where they are in the original <code>pes6.exe</code>. A heavily modified executable may not match. Say which patch you use in the forum thread.</p>"),
+("Some players show without a name","<p>The editor takes the name from the licence file in <code>0_text.afs</code> when the database has none. If there is still no name, it is not there either.</p>"),
+("Has it been tested in the game?","<p>Not completely yet. Try it on a copy of the game first.</p>")])]
+def page(S,L,T,name):
+    h='''<!doctype html><html lang="'''+L+'''"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PES Team Editor · '''+T[0]+'''</title>
 <style>body{font:15px/1.5 system-ui,sans-serif;background:#10151c;color:#e6e9ee;max-width:760px;margin:0 auto;padding:24px 16px}h1{font-size:24px}h2{font-size:17px;margin:28px 0 8px;color:#7fc4ff}a{color:#7fc4ff}code{background:#222b36;padding:1px 4px;border-radius:3px}
 details{background:#19212b;border-radius:6px;margin:6px 0;padding:8px 12px}summary{cursor:pointer;font-weight:600}input{width:100%;box-sizing:border-box;padding:8px;background:#19212b;color:inherit;border:1px solid #34404e;border-radius:6px}</style>
-<h1>PES Team Editor · Preguntas frecuentes</h1><p>Dudas, errores y sugerencias: <a href="'''+U+'''" target="_blank" rel="noopener">tema en Foro PES Retro</a>.</p><input id="q" placeholder="Buscar en las preguntas…">
+<h1>PES Team Editor · '''+T[0]+'''</h1><p>'''+T[1]+''' <a href="'''+U+'''" target="_blank" rel="noopener">'''+T[2]+'''</a>.</p><input id="q" placeholder="'''+T[3]+'''">
 '''
-for t,qs in S: h+=f"<section><h2>{t}</h2>"+"".join(f"<details><summary>{q}</summary>{a}</details>" for q,a in qs)+"</section>\n"
-h+='''<p>Si tu problema no está aquí, escribe en el <a href="'''+U+'''" target="_blank" rel="noopener">tema del foro</a> con el texto completo del error.</p>
+    for t,qs in S: h+=f"<section><h2>{t}</h2>"+"".join(f"<details><summary>{q}</summary>{a}</details>" for q,a in qs)+"</section>\n"
+    h+='''<p>'''+T[4]+''' <a href="'''+U+'''" target="_blank" rel="noopener">'''+T[5]+'''</a> '''+T[6]+'''</p>
 <script>q.oninput=()=>{const v=q.value.trim().toLowerCase();document.querySelectorAll("section").forEach(s=>{let n=0;s.querySelectorAll("details").forEach(d=>{const m=d.textContent.toLowerCase().includes(v);d.hidden=!m;d.open=!!v&&m;n+=m});s.hidden=!n})}</script></html>
 '''
-open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','FAQ.html'),'w',encoding='utf8').write(h)
-
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..',name),'w',encoding='utf8').write(h)
+page(S,"es",["Preguntas frecuentes","Dudas, errores y sugerencias:","tema en Foro PES Retro","Buscar en las preguntas…","Si tu problema no está aquí, escribe en el","tema del foro","con el texto completo del error."],"FAQ.html")
+page(S_EN,"en",["Frequently asked questions","Questions, errors and suggestions:","thread on Foro PES Retro (in Spanish)","Search the questions…","If your problem is not here, post in the","forum thread","with the full error text."],"FAQ_en.html")

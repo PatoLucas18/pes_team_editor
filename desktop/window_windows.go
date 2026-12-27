@@ -21,7 +21,7 @@ func runWindow(url string) {
 	}
 	dataDir := filepath.Join(root, "PESTeamEditor", "WebView2")
 	if err := os.MkdirAll(dataDir, 0700); err != nil {
-		showError("No pude preparar los datos de WebView2:\r\n" + err.Error())
+		showError(tr(!spanishUI(), "No pude preparar los datos de WebView2:", "Could not prepare the WebView2 data:") + "\r\n" + err.Error())
 		return
 	}
 	view := webview.NewWithOptions(webview.WebViewOptions{
@@ -29,7 +29,7 @@ func runWindow(url string) {
 		WindowOptions: webview.WindowOptions{Title: appTitle, Width: 1500, Height: 950, Center: true},
 	})
 	if view == nil {
-		showError("No se pudo iniciar WebView2. Instala Microsoft Edge WebView2 Runtime y vuelve a abrir PES Team Editor.")
+		showError(tr(!spanishUI(), "No se pudo iniciar WebView2. Instala Microsoft Edge WebView2 Runtime y vuelve a abrir PES Team Editor.", "Could not start WebView2. Install the Microsoft Edge WebView2 Runtime and open PES Team Editor again."))
 		return
 	}
 	defer view.Destroy()
@@ -75,25 +75,24 @@ type openFileName struct {
 }
 
 // pickFile muestra el diálogo "Abrir" de Windows. Devuelve "" si se cancela.
-func pickFile(kind string) string {
+func pickFile(kind string, en bool) string {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	title, filter, start := "Abrir Option File (KONAMI-WIN32PES6OPT)", "Todos los archivos (*.*)\x00*.*\x00\x00", ""
+	title, filter, start := tr(en, "Abrir Option File (KONAMI-WIN32PES6OPT)", "Open Option File (KONAMI-WIN32PES6OPT)"), tr(en, "Todos los archivos (*.*)\x00*.*\x00\x00", "All files (*.*)\x00*.*\x00\x00"), ""
 	switch kind {
 	case "sles":
-		title, filter = "Abrir SLES de PES6 (PlayStation 2)", "PlayStation 2 (SLES*;SLUS*;SLPM*)\x00SLES*;SLUS*;SLPM*\x00Todos los archivos (*.*)\x00*.*\x00\x00"
+		title, filter = tr(en, "Abrir SLES de PES6 (PlayStation 2)", "Open SLES of PES6 (PlayStation 2)"), tr(en, "PlayStation 2 (SLES*;SLUS*;SLPM*)\x00SLES*;SLUS*;SLPM*\x00Todos los archivos (*.*)\x00*.*\x00\x00", "PlayStation 2 (SLES*;SLUS*;SLPM*)\x00SLES*;SLUS*;SLPM*\x00All files (*.*)\x00*.*\x00\x00")
 	case "over":
-		title, filter = "Abrir OVER.AFS", "AFS (*.afs)\x00*.afs\x00\x00"
+		title, filter = tr(en, "Abrir OVER.AFS", "Open OVER.AFS"), "AFS (*.afs)\x00*.afs\x00\x00"
 	case "exe":
-		title, filter, start = "Abrir pes6.exe", "Ejecutable (*.exe)\x00*.exe\x00\x00", filepath.Dir(baseDir)
+		title, filter, start = tr(en, "Abrir pes6.exe", "Open pes6.exe"), tr(en, "Ejecutable (*.exe)\x00*.exe\x00\x00", "Executable (*.exe)\x00*.exe\x00\x00"), filepath.Dir(baseDir)
 	case "afs":
-		title, filter, start = "Abrir 0_text.afs", "AFS (*.afs)\x00*.afs\x00\x00", filepath.Join(filepath.Dir(baseDir), "dat")
-	case "sles":
-		title, filter = "Abrir SLES de PES6 (PlayStation 2)", "PlayStation 2 (SLES*;SLUS*;SLPM*)\x00SLES*;SLUS*;SLPM*\x00Todos los archivos (*.*)\x00*.*\x00\x00"
-	case "over":
-		title, filter = "Abrir OVER.AFS", "AFS (*.afs)\x00*.afs\x00\x00"
+		title, filter, start = tr(en, "Abrir 0_text.afs", "Open 0_text.afs"), "AFS (*.afs)\x00*.afs\x00\x00", filepath.Join(filepath.Dir(baseDir), "dat")
 	case "of2":
-		title = "Abrir Option File de PlayStation 2"
+		title, filter = tr(en, "Abrir memory card de PCSX2 u Option File de PlayStation 2", "Open PCSX2 memory card or PlayStation 2 Option File"), tr(en, "Memory card y partidas (*.ps2;*.psu;*.xps)\x00*.ps2;*.psu;*.xps\x00Todos los archivos (*.*)\x00*.*\x00\x00", "Memory cards and saves (*.ps2;*.psu;*.xps)\x00*.ps2;*.psu;*.xps\x00All files (*.*)\x00*.*\x00\x00")
+		if d := documentsDir(); d != "" {
+			start = filepath.Join(d, "PCSX2", "memcards")
+		}
 	default:
 		if d := documentsDir(); d != "" {
 			start = filepath.Join(d, "KONAMI", "Pro Evolution Soccer 6", "save", "folder1")
@@ -116,8 +115,22 @@ func pickFile(kind string) string {
 	return syscall.UTF16ToString(buf)
 }
 
+// tr elige el texto de los dialogos segun el idioma del editor.
+func tr(en bool, es, english string) string {
+	if en {
+		return english
+	}
+	return es
+}
+
 func showError(message string) {
 	text, _ := syscall.UTF16PtrFromString(message)
 	title, _ := syscall.UTF16PtrFromString(appTitle)
 	syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(text)), uintptr(unsafe.Pointer(title)), 0x10)
+}
+
+// spanishUI: true si Windows esta en espanol (avisos anteriores a la ventana).
+func spanishUI() bool {
+	id, _, _ := syscall.NewLazyDLL("kernel32.dll").NewProc("GetUserDefaultUILanguage").Call()
+	return id&0x3ff == 0x0a
 }

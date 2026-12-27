@@ -1,7 +1,7 @@
 PES Team Editor como programa (.exe): Go + WebView2.
 
 Compilar: doble clic en build.bat (necesita Go 1.26 o posterior e Internet la primera vez).
-  - Copia ..\PESTeamEditor.html y ..\FAQ.html a esta carpeta y los incrusta en el exe.
+  - Copia ..\PESTeamEditor.html, ..\FAQ.html y ..\FAQ_en.html a esta carpeta y los incrusta en el exe.
   - Resultado: ..\PESTeamEditor.exe
 
 Uso: dejar PESTeamEditor.exe en la carpeta PESTeamEditor, dentro de la carpeta del juego, y abrirlo.

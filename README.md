@@ -1,6 +1,8 @@
 # PES Team Editor
 
-Editor de la base de datos de **Pro Evolution Soccer 6 para PC**, en un solo HTML con un pequeño servidor local en PowerShell.
+Editor de la base de datos y del Option File de **Pro Evolution Soccer 6 (PC y PlayStation 2)**, en un solo HTML con un pequeño servidor local en PowerShell.
+
+Para **PES5 / Winning Eleven 9** está el mismo editor adaptado en [`pes5/`](pes5/README.md).
 
 ## Qué edita
 
@@ -10,11 +12,11 @@ Editor de la base de datos de **Pro Evolution Soccer 6 para PC**, en un solo HTM
 - Árbitros y presidentes, con exportación para Referee Server y Trophy Server.
 - Exportación e importación en CSV.
 
-Trabaja sobre `pes6.exe` y `dat\0_text.afs`. El Option File es opcional.
+En PC trabaja sobre `pes6.exe` y `dat\0_text.afs`; en PS2, sobre el SLES, `0_TEXT.AFS` y `OVER.AFS` extraídos. El Option File es opcional.
 
 ## Cómo usarlo
 
-1. Copiar `PESTeamEditor.html`, `PESTeamEditor-run.bat`, `PESTeamEditor-Servidor.ps1` y `FAQ.html` a una carpeta `PESTeamEditor` dentro de la carpeta del juego.
+1. Copiar `PESTeamEditor.html`, `PESTeamEditor-run.bat`, `PESTeamEditor-Servidor.ps1`, `FAQ.html` y `FAQ_en.html` a una carpeta `PESTeamEditor` dentro de la carpeta del juego.
 2. Ejecutar `PESTeamEditor-run.bat`. Se abre en el navegador (`http://localhost:8791`) y carga los archivos.
 3. Cerrar el juego antes de guardar.
 
@@ -36,10 +38,24 @@ Preguntas y errores: [tema en Foro PES Retro](https://foro.pesretro.net/thread-1
 
 ```
 python src/build.py   # genera PESTeamEditor.html
-python src/faq.py     # genera FAQ.html
+python src/faq.py     # genera FAQ.html y FAQ_en.html
 ```
+
+## Autoría
+
+Desarrollado por Pato_Lucas18 con la ayuda de [Claude](https://claude.ai) (Anthropic).
 
 ## Licencia
 
 Copyright (C) 2026 Pato_Lucas18. GPL-3.0-or-later (ver [`LICENSE`](LICENSE)). Sin ninguna garantía.
 Créditos y licencias de terceros en [`THIRD-PARTY.md`](THIRD-PARTY.md).
+
+## Memory card de PCSX2 (PlayStation 2)
+
+Con la versión PlayStation 2, «Abrir memory card / Option File» abre una `.ps2` de PCSX2 (normalmente en `Documentos\PCSX2\memcards`), deja elegir el Option File y al guardar cambia solo esa partida. Cierra PCSX2 antes de guardar. También abre `.psu`, `.xps` y los datos sueltos.
+
+## English
+
+The interface is available in Spanish and English: **View → Idioma / Language**. The first time it follows the browser (or Windows) language. CSV files are the same in both languages.
+
+Translations live in `src/en.json` (key = Spanish text) and `src/i18n.js`, shared by both editors.

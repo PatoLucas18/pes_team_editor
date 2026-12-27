@@ -2,6 +2,9 @@
 *.exe
 *.afs
 *.opt
+*.ps2
+*.psu
+*.xps
 KONAMI-*
 *.bin
 *.bak
@@ -11,4 +14,6 @@ __pycache__/
 # copias que hace desktop/build.bat
 desktop/PESTeamEditor.html
 desktop/FAQ.html
+desktop/FAQ_en.html
+pes5/desktop/PESTeamEditor_PES5.html
 Subir-a-GitHub.bat

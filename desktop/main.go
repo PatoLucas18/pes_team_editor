@@ -25,6 +25,9 @@ var embeddedPage []byte
 //go:embed FAQ.html
 var embeddedFAQ []byte
 
+//go:embed FAQ_en.html
+var embeddedFAQen []byte
+
 const appTitle = "PES Team Editor"
 
 // baseDir es la carpeta del exe (PESTeamEditor, dentro de la carpeta del juego).
@@ -33,7 +36,7 @@ var baseDir string
 func main() {
 	exe, err := os.Executable()
 	if err != nil {
-		showError("No pude ubicar PESTeamEditor.exe:\r\n" + err.Error())
+		showError(tr(!spanishUI(), "No pude ubicar PESTeamEditor.exe:", "Could not locate PESTeamEditor.exe:") + "\r\n" + err.Error())
 		return
 	}
 	baseDir = filepath.Dir(exe)
@@ -48,7 +51,7 @@ func main() {
 		}
 	}
 	if listener == nil {
-		showError("Los puertos locales 8791-8799 están ocupados.")
+		showError(tr(!spanishUI(), "Los puertos locales 8791-8799 están ocupados.", "Local ports 8791-8799 are busy."))
 		return
 	}
 	addr := listener.Addr().String()
@@ -206,6 +209,8 @@ func handler(addr string) http.Handler {
 		switch r.URL.Path {
 		case "/", "/index.html", "/PESTeamEditor.html":
 			html(w, page("PESTeamEditor.html", embeddedPage))
+		case "/FAQ_en.html":
+			html(w, page("FAQ_en.html", embeddedFAQen))
 		case "/FAQ.html":
 			html(w, page("FAQ.html", embeddedFAQ))
 		default:
@@ -239,7 +244,7 @@ func handler(addr string) http.Handler {
 		if kind == "of" && r.URL.Query().Get("plat") == "ps2" {
 			dlgKind = "of2"
 		}
-		chosen := pickFile(dlgKind)
+		chosen := pickFile(dlgKind, r.URL.Query().Get("lang") == "en")
 		if chosen == "" {
 			w.WriteHeader(http.StatusNoContent)
 			return
