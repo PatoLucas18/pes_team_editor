@@ -29,3 +29,8 @@ Solo para compilar el `.exe` (se descargan al compilar, no están en este reposi
 Pro Evolution Soccer es una marca de Konami. Este proyecto no está afiliado a Konami ni cuenta con su aprobación.
 No incluye archivos del juego. El programa contiene algunas tablas pequeñas de datos tomadas del ejecutable,
 necesarias para leer y mostrar los archivos del usuario. Cada usuario necesita su propia copia del juego.
+
+## Miniaturas del editor de kits
+
+`src/kicons.json` contiene recortes de gráficos de Pro Evolution Soccer 6 (© Konami), usados solo para identificar
+las opciones de cada parte del kit. No están cubiertos por la licencia GPL de este proyecto.

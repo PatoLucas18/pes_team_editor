@@ -56,6 +56,11 @@ table{border-collapse:collapse}td,th{padding:2px 6px;text-align:left;border-bott
 dialog{background:var(--pn);color:var(--tx);border:1px solid var(--ac);border-radius:6px;width:380px}
 /* kits: la previa a la izquierda (queda fija) y las opciones al lado */
 .kitrow{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.kitrow[hidden]{display:none}
+.kicw{display:flex;align-items:center;gap:6px}.kicw canvas,.kpick canvas{image-rendering:pixelated;display:block}
+.kicb{padding:2px;background:#5a60a0;border:1px solid #888;cursor:pointer;line-height:0}.kicb canvas{height:44px;width:auto}
+.kpick{width:min(900px,92vw);max-height:88vh}.kpgrid{display:flex;flex-wrap:wrap;gap:6px}
+.kpick .kpgrid button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;background:#5a60a0;color:#fff;border:2px solid transparent;cursor:pointer}
+.kpick .kpgrid button.on{border-color:#ffd400}.kpgrid canvas{height:72px;width:auto}.kpgrid.k51 canvas{height:48px}.kpgrid.k50 canvas,.kpgrid.k52 canvas,.kpgrid.k54 canvas,.kpgrid.k55 canvas{height:180px;image-rendering:auto}
 .kview{flex:1 1 360px;max-width:640px;min-width:0;position:sticky;top:0;text-align:center}
 .kview canvas{display:block;width:100%;height:auto;margin:0 auto;background:var(--ln)}
 .kview.d3 canvas{width:auto;max-width:100%;max-height:calc(100vh - 285px)}
@@ -153,6 +158,7 @@ footer{display:flex;border-top:1px solid #c4c4c4;background:#f0f0f0;padding:2px 
 :root[data-theme=dark] canvas:fullscreen{background:#202020!important}
 :root[data-theme=dark] dialog{background:#2b2b2b;color:#eee}
 :root[data-theme=dark] footer{background:#202020;border-color:#454545}
+.brule{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0}.brule input[type=number]{width:6em}.brule>select:first-child{min-width:240px}.bbar{min-height:2em}
 </style>
 <script>/* tema: "system" (por defecto), "light" o "dark" */
 (()=>{const m=matchMedia("(prefers-color-scheme: dark)");let p="system";try{p=localStorage.getItem("theme")||p}catch(e){}
@@ -162,6 +168,7 @@ window.theme={get:()=>p,set:v=>{p=v;try{localStorage.setItem("theme",v)}catch(e)
 <body>
 <header>
 <b>PES Team Editor</b>
+<label>Versión <select id="plat"><option value="pc">PC</option><option value="ps2">PlayStation 2</option></select></label>
 <label id="vsel" hidden>Ver <select id="vview"><option value="db">Base de datos</option><option value="of">Option File</option></select></label><button id="bEXE">Abrir pes6.exe</button><button id="bAFS">Abrir 0_text.afs</button><button id="bOF">Abrir Option File (opcional)</button>
 
 
@@ -185,6 +192,21 @@ const BSZ=[4844,1268,4730,22816,620000,93501,12320,147328,259364,21032];
 const OF_LEN=1191936;
 const O={players:37116,edited:14288,natNum:657956,clubNum:659635,natSq:664372,clubSq:667730,form:677202,clubs:751472,natKit:763804,clubKit:786332,stad:9544,league:11838};
 const E={teams:8008032,nats:8019208,chants:8056352,nchant:274,stadNames:8968376,stadDat:9778440,base:0x400000};
+/* PS2 (SLES_543.62): direcciones verificadas en Ghidra; RAM = offset + 0xFF800. Los nombres de estadios (dos copias),
+   las ligas, la curva de salarios y los presidentes no estan en el SLES sino en OVER.AFS (posiciones dentro del AFS entero) */
+const PLATS={pc:{teams:8008032,nats:8019208,chants:8056352,stadNames:8968376,stadDat:9778440,base:0x400000,ref:0x7eb5c8,name:"pes6.exe",short:"exe"},
+ ps2:{teams:3013536,nats:3020784,chants:3004160,stadNames:0,stadDat:2794592,base:0xff800,ref:2805744,name:"SLES",short:"SLES"}};
+const OVR={pre:2107632,stad:[775040,0x1e2b90],curve:0x941722,
+ lg:[{name:0xb99300,logo:0xb99350,range:0xb993a0},{name:0xbc9cc0,logo:0xbc9d10,range:0xbc9d60}],
+ sleRange:0x2b4350}; /* tercera copia de los rangos, en el SLES */
+let plat="pc",over=null;try{if(localStorage.getItem("plat")==="ps2")plat="ps2"}catch(e){}
+const isPS2=()=>plat==="ps2";
+/* de donde salen las tablas que en PC estan en el exe y en PS2 en OVER.AFS */
+const overBuf=()=>isPS2()?over?.data:exe;
+const overTouch=()=>{if(isPS2()){if(over)over.dirty=true}else exeDirty=true;status()};
+const stadAt=i=>(isPS2()?OVR.stad:[E.stadNames]).map(o=>o+61*i);
+const stadName=i=>overBuf()?cstr(overBuf(),stadAt(i)[0],61):"";
+const setStadName=(i,v)=>{for(const o of stadAt(i))setFixed(overBuf(),o,61,v);overTouch()};
 let of=null,ofHandle=null,ofOrig=null,foundOF=null,view="db",exe=null,exeDirty=false,exeHandle=null,exeOrig=null;
 let tab="players",sel={players:1,teams:64,kits:64},form=0,selPos=1;
 const $=id=>document.getElementById(id);
@@ -201,12 +223,17 @@ function xorPC(b){for(let i=0;i<b.length;i++)b[i]^=D.PC[i&255]}
 function crypt(b,enc){const v=dv(b);for(let i=1;i<10;i++){let k=0;for(let a=BLK[i];a+4<=BLK[i]+BSZ[i];a+=4){const x=v.getUint32(a,true);
  const y=enc?D.KEY[k]+((x^0x7AB3684C)-0x7AB3684C):((x-D.KEY[k])+0x7AB3684C)^0x7AB3684C;v.setUint32(a,y>>>0,true);k=(k+1)%446}}}
 function sumBlock(b,i){const v=dv(b);let s=0;for(let a=BLK[i];a+4<=BLK[i]+BSZ[i];a+=4)s=(s+v.getUint32(a,true))>>>0;return s}
-function decodeOF(raw){if(raw.length!==OF_LEN)throw new Error("El Option File de PES6 PC mide 1.191.936 bytes; este mide "+raw.length+".");
- const b=raw.slice();xorPC(b);
- for(let i=0;i<10;i++)if(sumBlock(b,i)!==u32(b,BLK[i]-8))throw new Error("Suma del bloque "+i+" incorrecta: no parece un Option File de PES6 PC.");
- crypt(b,false);return b}
-function encodeOF(dec,dirty=S.of?.dirty){const b=dec.slice();if(dirty){b[45]=1;b[46]=1;b[5938]=1;b[5939]=1}crypt(b,true);
- for(let i=0;i<10;i++)w32(b,BLK[i]-8,sumBlock(b,i));xorPC(b);return b}
+/* PC: el archivo lleva ademas una capa XOR. PS2: mismos datos sin XOR, sueltos o dentro de un .psu / .xps (se conserva lo que los envuelve) */
+function decodeOF(raw){const extra=raw.length-OF_LEN;
+ const tries=extra===0?[[0,true],[0,false]]:extra>0&&extra<65536?[[extra,false],[extra-4,false]]:[];
+ for(const[at,xor]of tries){if(at<0)continue;const b=raw.slice(at,at+OF_LEN);if(xor)xorPC(b);
+  if(![...Array(10).keys()].every(i=>sumBlock(b,i)===u32(b,BLK[i]-8)))continue;
+  crypt(b,false);b.wrap={raw,at,xor};return b}
+ throw new Error("No reconozco este Option File de PES6 (PC, .psu, .xps o datos sueltos de PS2). El formato .max no está soportado.")}
+function encodeOF(dec,dirty=S.of?.dirty,wrap=S.of?.wrap){const b=dec.slice();if(dirty){b[45]=1;b[46]=1;b[5938]=1;b[5939]=1}crypt(b,true);
+ for(let i=0;i<10;i++)w32(b,BLK[i]-8,sumBlock(b,i));if(!wrap||wrap.xor)xorPC(b);
+ if(wrap&&wrap.raw.length!==OF_LEN){const out=wrap.raw.slice();out.set(b,wrap.at);return out}
+ return b}
 const S={of:null,db:null}; /* configuraciones cargadas: {w: datos de trabajo, base: para saber que cambie} */
 const touch=()=>{if(view==="of"&&S.of)S.of.dirty=true;status()};
 
@@ -229,7 +256,7 @@ let exeMap=[],exfTeams=[];
 const hasSh=()=>view==="db"&&!!S.db&&exeMap.length>0;
 function formMap(map,fb,off){for(let i=0;i<10;i++){map.push([fb+22+i,off+i],[fb+1+2*i,off+10+i],[fb+2+2*i,off+20+i])}for(let i=0;i<22;i++)map.push([fb+32+i,off+30+i])}
 function formOk(off){for(let i=0;i<10;i++)if(exe[off+i]<1||exe[off+i]>40||exe[off+10+i]>52||exe[off+20+i]>104)return false;return true}
-function loadExeForms(){exeMap=[];exfTeams=[];if(!S.db||!exe||exe.length<EXE_KICK+6||!formOk(EXE_FORM))return;
+function loadExeForms(){exeMap=[];exfTeams=[];if(isPS2()||!S.db||!exe||exe.length<EXE_KICK+6||!formOk(EXE_FORM))return;
  const map=[],rec=XO.sh;formMap(map,rec+117,EXE_FORM);
  for(let k=0;k<4;k++)map.push([rec+102+k,EXE_SET+12+k],[rec+194+k,EXE_SET+31+k]);
  for(let k=0;k<6;k++)map.push([rec+111+k,EXE_KICK+k]);
@@ -299,7 +326,7 @@ function setExeStr(ptr,s){const x=exeStr(ptr);if(!x)return false;const u=te.enco
 /* ---------- nombres de equipos: viven juntos en un bloque del exe (7A43E0-7A58A0). Si un nombre no entra en su hueco se
    reacomoda el bloque y se cambian los punteros de la tabla; lo que ademas usa el codigo del juego no se mueve ---------- */
 const POOL=[0x7a43e0,0x7a58a0],NTEAMS=296,pins=new WeakMap();
-function poolInfo(){const[lo,hi]=POOL,tab=E.teams,end=tab+16*NTEAMS;if(!exe||exe.length<end||hi>exe.length)return null;
+function poolInfo(){const[lo,hi]=POOL,tab=E.teams,end=tab+16*NTEAMS;if(isPS2()||!exe||exe.length<end||hi>exe.length)return null;
  let p=pins.get(exe);
  if(!p){const set=new Set(),v=dv(exe);for(let o=0;o+4<=exe.length;o++){if(o===tab)o=end;const x=v.getUint32(o,true)-E.base;if(x>=lo&&x<hi)set.add(x)}
   p=[...set].map(o=>{let a=o,b=o;while(a>lo&&exe[a-1])a--;while(b<hi&&exe[b])b++;return[a,b+1]});pins.set(exe,p)}
@@ -338,35 +365,41 @@ async function startServer(){
  try{const r=await fetch("/api/ping");if(!r.ok||await r.text()!=="pesteameditor")return;server=true;render();
   const a=await(await fetch("/api/auto")).json();foundOF=a.of||null;if(a.exe)await readServer("exe",a.exe);if(a.afs)await openAfs(a.afs);status()}catch(e){alert(e.message)}}
 async function openFile(kind){
- if(kind==="afs"&&!server)return alert("Para editar 0_text.afs abre el editor con PESTeamEditor-run.bat.");
+ if((kind==="afs"||kind==="over")&&!server)return alert("Para editar 0_text.afs abre el editor con PESTeamEditor-run.bat.");
  if(server&&kind==="of"&&!S.of&&foundOF){try{await readServer("of",foundOF)}catch(e){alert(e.message);foundOF=null}return}
- if(server){try{const r=await fetch("/api/pick?kind="+kind,{method:"POST"});if(r.status===204)return;
+ if(server){try{const r=await fetch("/api/pick?kind="+kind+"&plat="+plat,{method:"POST"});if(r.status===204)return;
    if(!r.ok)throw new Error(await r.text());const found=await r.json(),path=found.path;
    if(kind==="exe")await openGame(path,found);
+   else if(kind==="over"){if(over?.dirty&&!confirm("Hay cambios sin guardar en OVER. ¿Descartarlos?"))return;if(!await loadOver(path))alert("Ese archivo no parece el OVER.AFS de PES6 PS2.");else dbNames();status();render()}
    else if(kind==="afs"){if(afsDirty()&&!confirm("Hay cambios sin guardar en 0_text. ¿Descartarlos?"))return;await openAfs(path)}else await readServer(kind,path)}catch(e){alert(e.message)}return}
  if(window.showOpenFilePicker){try{const[h]=await showOpenFilePicker();load(kind,await h.getFile(),h)}catch(e){if(e.name!=="AbortError")alert(e.message)}}
  else{fileIn.onchange=()=>{if(fileIn.files[0])load(kind,fileIn.files[0],null);fileIn.value=""};fileIn.click()}}
 /* al abrir el exe se cargan tambien el Option File y el 0_text.afs que le corresponden */
 async function openGame(path,found){
- if(exeDirty&&!confirm("Hay cambios sin guardar en el exe. ¿Descartarlos?"))return;
- await readServer("exe",path);
+ if((exeDirty||over?.dirty)&&!confirm("Hay cambios sin guardar en el ejecutable o en OVER. ¿Descartarlos?"))return;
+  over=null;await readServer("exe",path);
+ if(isPS2()&&found.over){try{await loadOver(found.over)}catch(e){alert(e.message)}}
  if(found.of)foundOF=found.of;
  const keep=afsDirty()&&!confirm("Hay cambios sin guardar en 0_text. ¿Descartarlos?");
  if(!keep){if(found.afs)await openAfs(found.afs);else{afs=null;S.db=null;texCache.clear();setView("of");render()}}
- const missing=[!found.afs&&"dat\\0_text.afs"].filter(Boolean);
+ const missing=[!found.afs&&(isPS2()?"0_TEXT.AFS":"dat\\0_text.afs")].filter(Boolean);
  status();if(missing.length)alert("No encontré "+missing.join(" ni ")+". Ábrelo con su botón.")}
 async function load(kind,file,handle){
  try{const raw=new Uint8Array(await file.arrayBuffer());
-  if(kind==="of"){if(S.of?.dirty&&!confirm("Hay cambios sin guardar en el Option File. ¿Descartarlos?"))return;const dec=decodeOF(raw);S.of={w:dec,base:dec.slice(),dirty:false};ofOrig=raw;ofHandle=handle;backedUp.delete("of");setView(S.db?view:"of")}
-  else{const p=raw.length>E.stadDat+720?u32(raw,E.teams)-E.base:0;if(raw[0]!==77||raw[1]!==90||p<=0||p>=raw.length)throw new Error("No parece el pes6.exe de PES6 (las tablas no están donde se esperan).");
+  if(kind==="of"){if(S.of?.dirty&&!confirm("Hay cambios sin guardar en el Option File. ¿Descartarlos?"))return;const dec=decodeOF(raw);S.of={w:dec,base:dec.slice(),dirty:false,wrap:dec.wrap,name:file.name||String(handle||"").split(/[\\/]/).pop()};ofOrig=raw;ofHandle=handle;backedUp.delete("of");setView(S.db?view:"of")}
+  else{const elf=raw[0]===0x7f&&raw[1]===0x45&&raw[2]===0x4c&&raw[3]===0x46,kindPlat=elf?"ps2":raw[0]===77&&raw[1]===90?"pc":null,T=PLATS[kindPlat];
+   const p=T&&raw.length>T.stadDat+720?u32(raw,T.teams)-T.base:0;
+   if(!T||p<=0||p>=raw.length)throw new Error(elf?"Ese ejecutable de PS2 no es el PES6 SLES_543.62 (las tablas no están donde se esperan).":"No parece el pes6.exe de PES6 (las tablas no están donde se esperan).");
+   if(kindPlat!==plat&&!setPlat(kindPlat))return;
    exe=raw;exeOrig=raw.slice();exeHandle=handle;exeDirty=false;dbNames()}
   status();render()}catch(e){alert(e.message)}}
 function download(bytes,name){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bytes]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 const backedUp=new Set();
 async function save(kind){
- const isOF=kind==="of",name=isOF?"KONAMI-WIN32PES6OPT":"pes6.exe",h=isOF?ofHandle:exeHandle;
+ const isOF=kind==="of",name=isOF?S.of.name||"KONAMI-WIN32PES6OPT":isPS2()?"SLES_543.62":"pes6.exe",h=isOF?ofHandle:exeHandle;
  const out=isOF?encodeOF(S.of.w):exe;
  try{
+  if(!isOF&&over?.dirty){await saveOver();if(!exeDirty){status("Guardado en "+over.path);return true}}
   if(typeof h==="string"){const r=await fetch("/api/write?p="+encodeURIComponent(h),{method:"POST",body:out});if(!r.ok)throw new Error(await r.text())}
   else if(h){if(!backedUp.has(kind)){download(isOF?ofOrig:exeOrig,name+".bak");backedUp.add(kind);
      if(!confirm("Se descargó la copia de respaldo "+name+".bak. ¿Sobrescribir el archivo original?"))return}
@@ -379,13 +412,24 @@ let bulk=false;
 function status(msg){syncExe();if(bulk)return;$("sOF").disabled=!S.of;$("sEXE").disabled=!exe;$("sAFS").disabled=!afs;
  $("bOF").title=typeof ofHandle==="string"?ofHandle:foundOF||"";$("bEXE").title=typeof exeHandle==="string"?exeHandle:"";
  const both=!!(S.of&&S.db);$("vsel").hidden=!both;$("qOF").hidden=!(S.of&&S.db);$("vview").value=view;
- $("status").textContent=msg||[S.of?"OF"+(S.of.dirty?" •":""):foundOF?"OF encontrado, sin cargar":"sin OF",exe?"exe"+(exeDirty?" •":""):"sin exe",afs?"0_text"+(dbDirty()?" •":""):"sin 0_text"].join(" · ")}
+ $("status").textContent=msg||[S.of?"OF"+(S.of.dirty?" •":""):foundOF?"OF encontrado, sin cargar":"sin OF",exe?PLATS[plat].short+(exeDirty?" •":""):"sin "+PLATS[plat].short,...(over?["OVER"+(over.dirty?" •":"")]:[]),afs?"0_text"+(dbDirty()?" •":""):"sin 0_text"].join(" · ")}
 $("theme").value=theme.get();$("theme").onchange=e=>theme.set(e.target.value);
 $("bOF").onclick=()=>openFile("of");$("bEXE").onclick=()=>openFile("exe");$("sOF").onclick=()=>S.db?saveBoth():save("of");$("sEXE").onclick=()=>save("exe");
 $("bAFS").onclick=()=>openFile("afs");$("sAFS").onclick=()=>S.of?saveBoth():saveAfs();
 $("vview").onchange=e=>{setView(e.target.value);render()};
 $("qOF").onclick=()=>{if(S.of.dirty&&!confirm("Hay cambios sin guardar en el Option File. ¿Quitarlo igual?"))return;commit();S.of=null;setView("db");status();render()};
-onbeforeunload=e=>{if(S.of?.dirty||exeDirty||dbDirty())e.preventDefault()};
+onbeforeunload=e=>{if(S.of?.dirty||exeDirty||over?.dirty||dbDirty())e.preventDefault()};
+
+/* ---------- version del juego ---------- */
+function platLabels(){const P=PLATS[plat];$("plat").value=plat;$("bEXE").textContent="Abrir "+P.name;$("sEXE").textContent="Guardar "+P.short}
+/* cambiar de version cierra ejecutable y base de datos; el Option File sirve para las dos */
+function setPlat(v){
+ if(v!==plat&&(exeDirty||over?.dirty||(afs&&(flushDB(),afsDirty())))&&!confirm("Hay cambios sin guardar que se van a perder. ¿Cambiar de versión igual?")){platLabels();return false}
+ if(v!==plat){plat=v;exe=exeOrig=exeHandle=null;exeDirty=false;over=null;afs=null;S.db=null;exeMap=[];exfTeams=[];texCache.clear();refNames=null;setView("of")}
+ Object.assign(E,{teams:PLATS[v].teams,nats:PLATS[v].nats,chants:PLATS[v].chants,stadNames:PLATS[v].stadNames,stadDat:PLATS[v].stadDat,base:PLATS[v].base});REF.off=PLATS[v].ref;
+ try{localStorage.setItem("plat",v)}catch(e){}
+ platLabels();return true}
+$("plat").onchange=e=>{if(setPlat(e.target.value)){status();render()}};
 
 /* ---------- 0_text.afs (solo con el servidor local: se leen y escriben trozos) ---------- */
 let afs=null;
@@ -448,7 +492,7 @@ const afsTouch=()=>status();
 const CROWD=[[0,"Negro"],[8,"Gris"],[7,"Blanco"],[5,"Cian"],[1,"Azul"],[9,"Azul oscuro"],[11,"Violeta"],[10,"Marrón"],[3,"Rosado"],[2,"Rojo"],[14,"Naranja"],[13,"Dorado"],[6,"Amarillo"],[4,"Lima"],[12,"Verde"]];
 const CROWD_HEX={0:"#050505",8:"#808080",7:"#ffffff",5:"#add8e6",1:"#0000cd",9:"#000080",11:"#800080",10:"#8b0000",3:"#ffc0cb",2:"#cc0000",14:"#ffa500",13:"#ffd700",6:"#ffff00",4:"#adff2f",12:"#006400"};
 const BANNERS=[0x100,0x101,0x102,0x103,0x104,0x200,0x201,0x202,0,1,2,0x300];
-const stadNames=()=>[...Array(36).keys()].map(i=>i+". "+cstr(of,O.stad+61*i,61));
+const stadNames=()=>[...Array(36).keys()].map(i=>i+". "+(cstr(of,O.stad+61*i,61)||"Estadio "+i));
 const stadCtl=t=>{const sta=part(49,2);return ctl(sta[t],v=>{sta[t]=v;afsTouch()},{list:stadNames()})};
 const has49=t=>{const c=part(49,1),s=part(49,2),b=part(49,4);return !!(c&&s&&b&&t<c.length&&t<s.length&&4*t+4<=b.length)};
 const swatches=(t,shift)=>{const col=part(49,1),cur=col[t]>>shift&15,name=CROWD.find(c=>c[0]===cur)?.[1]??"código "+cur;
@@ -518,7 +562,7 @@ function flushX(d){const w=d.w,b=d.base;
 /* los nombres de equipos y estadios de la base de datos estan en el exe */
 function dbNames(){if(!S.db||!exe)return;loadExeForms();for(const b of[S.db.w,S.db.base]){if(!b)continue;
  for(let t=64;t<204;t++){const a=exeStr(u32(exe,E.teams+16*t)),ab=exeStr(u32(exe,E.teams+16*t+4));if(a)setFixed(b,clubRec(t),49,a.s);if(ab)setFixed(b,clubRec(t)+49,4,ab.s)}
- for(let i=0;i<36;i++)setFixed(b,O.stad+61*i,61,cstr(exe,E.stadNames+61*i,61))}}
+ if(overBuf())for(let i=0;i<36;i++)setFixed(b,O.stad+61*i,61,stadName(i))}}
 /* plantilla y formacion en forma comparable: en el orden de la alineacion, como las guarda 0_text */
 function canon(b,t){const sq=squadInfo(t),rec=recOf(t),n=sq.n;let order=[...b.subarray(rec+6,rec+38)].filter(v=>v<n);
  if(order.length!==n||new Set(order).size!==n)order=[...Array(n).keys()];
@@ -605,7 +649,7 @@ function ctl(value,set,opt={}){const i=binds.push({set,opt})-1;const a=`data-b="
  if(opt.check)return`<input type="checkbox" ${a}${value?" checked":""}>`;
  if(opt.text)return`<input ${a} value="${esc(value)}" maxlength="${opt.max||60}">`;
  if(opt.color)return`<input type="color" ${a} value="${value}" title="${opt.title||""}">`;
- return`<input type="number" ${opt.hi>9999?'class="wide"':""} ${a} value="${value}" min="${opt.min??0}" max="${opt.hi??255}">`}
+ return`<input type="number" ${opt.title?`title="${opt.title}" aria-label="${opt.title}" `:""}${opt.hi>9999?'class="wide"':""} ${a} value="${value}" min="${opt.min??0}" max="${opt.hi??255}">`}
 const row=(label,html)=>`<label class="f"><span>${esc(label)}</span>${html}</label>`;
 $("view").addEventListener("change",e=>{const i=e.target.dataset.b;if(i===undefined)return;const{set,opt}=binds[i];let v=e.target.value;
  if(opt.check)v=e.target.checked?1:0;else if(!opt.text&&!opt.color){v=Math.round(Number(v)||0);if(!opt.list)v=Math.max(opt.min??0,Math.min(opt.hi??255,v));e.target.value=v}
@@ -648,10 +692,10 @@ const GENERAL=new Set([...ABIL,...SPEC,...POS].map(x=>x[0]).concat(["callnameId"
 const CURVE=0x7d7f12;
 /* salario inicial de Liga Máster: curva del tipo de progreso x edad, mas 2/5/8% segun la fama (bits 0-2 del byte 85); japoneses y coreanos, 350 */
 const FAMEX=[100,100,102,102,105,105,108,108];
-function salaryEst(id){const s=part(55,6),o=4*(id-1);if(!exe||!s||o<0||o+4>s.length||id>=32768)return null;
+function salaryEst(id){const s=part(55,6),o=4*(id-1);if(!overBuf()||!s||o<0||o+4>s.length||id>=32768)return null;
  if(/^(Japan|South Korea)$/.test(D.NATS[get(id,"nationality")]))return 350;
  const g=get(id,"growthType"),age=Math.max(0,get(id,"age")+15-17);if(!g||age>29)return null;
- const c=exe[CURVE+30*g+age]<<24>>24,v=Math.max(1,Math.min(5000,Math.floor(((u32(s,o)&127)-10)*c*1.7+160+1e-6)));
+ const c=overBuf()[(isPS2()?OVR.curve:CURVE)+30*g+age]<<24>>24,v=Math.max(1,Math.min(5000,Math.floor(((u32(s,o)&127)-10)*c*1.7+160+1e-6)));
  return Math.min(5000,Math.floor(v*FAMEX[of[pOff(id)+85]&7]/100+1e-6))}
 function salaryRow(id){const s=part(55,6),o=4*(id-1);if(!s||id<1||id>=32768||o+4>s.length)return"";
  const f=(label,shift,mask)=>row(label,ctl(u32(s,o)>>>shift&mask,v=>{w32(s,o,(u32(s,o)&~(mask<<shift))|(v&mask)<<shift);afsTouch()},{hi:mask}));
@@ -824,7 +868,7 @@ function vTeamData(t){
  let names="",stad="",color="",chant="",banner="";
  if(c&&!isDb)names+=row("Nombre del club",ctl(cstr(of,c,49),v=>{setFixed(of,c,49,v);of[c+56]=1;touch()},{text:1,max:48}))+row("Abreviatura",ctl(cstr(of,c+49,4),v=>{setFixed(of,c+49,4,v);of[c+56]=1;touch()},{text:1,max:3}));
  if(exe){const p=E.teams+16*t,a=u32(exe,p),b=u32(exe,p+4);
-  names+=row("Nombre interno (exe)",ctl(exeStr(a)?.s??"",v=>{if(!setTeamName(t,0,v))noRoom()},{text:1}))+row("Abreviatura interna (exe)",ctl(exeStr(b)?.s??"",v=>{if(!setTeamName(t,4,v))noRoom()},{text:1,max:3}));
+  names+=row(`Nombre interno (${PLATS[plat].short})`,ctl(exeStr(a)?.s??"",v=>{if(!setTeamName(t,0,v))noRoom()},{text:1}))+row(`Abreviatura interna (${PLATS[plat].short})`,ctl(exeStr(b)?.s??"",v=>{if(!setTeamName(t,4,v))noRoom()},{text:1,max:3}));
   if(t<E.nchant)chant=row("Número ADX",ctl(u16(exe,E.chants+4*t),v=>{w16(exe,E.chants+4*t,v);exeDirty=true;status()},{hi:65535}))+row("Archivo",ctl(u16(exe,E.chants+4*t+2),v=>{w16(exe,E.chants+4*t+2,v);exeDirty=true;status()},{list:["0_sound.afs","0_text.afs","x_sound.afs","x_text.afs"]}))}
  if(club){stad+=club.stad;color+=club.colors}
  if(isDb&&c)stad+=row("Estadio",ctl(of[c+81],v=>{of[c+81]=v;touch()},{list:stadNames()}));
@@ -936,17 +980,56 @@ $("view").addEventListener("click",e=>{const b=e.target.closest("[data-ks]");if(
  document.querySelectorAll("[data-ks]").forEach(x=>x.classList.toggle("on",+x.dataset.ks===kitSel));
  document.querySelectorAll("[data-kc]").forEach(x=>x.hidden=+x.dataset.kc!==kitSel)});
 /* valor mas alto de cada opcion: cantidad de texturas de cada capa en 0_text y listas del juego */
-const KMAX={42:1,43:23,44:41,45:113,46:113,47:59,48:69,49:11,50:2,51:4,52:2,53:11,54:2,55:3,58:1,60:191};
+const KMAX={42:1,43:23,44:41,45:113,46:113,47:59,48:29,49:11,50:2,51:4,52:2,53:11,54:2,55:3,58:1,60:191};
+/* miniaturas de las opciones del editor de kits del juego (recortes de sus hojas, como en el PES Team Editor de VB.NET) */
+const KI=/*ICONS*/null;
+const kiImg={};let kiReady=null;
+const kiLoad=()=>kiReady||(kiReady=Promise.all(Object.entries({...KI.s,...Object.fromEntries(Object.entries(KI.p).flatMap(([k,l])=>l.map((u,i)=>["p"+k+"_"+i,u])))}).map(([n,u])=>new Promise(ok=>{const im=new Image();im.onload=()=>{kiImg[n]=im;ok()};im.onerror=ok;im.src=u}))));
+const KIPART={43:2,44:4,45:6,46:8};
+/* cuantas opciones tienen dibujo */
+const kiCount=off=>off>=43&&off<=46?KI.t[off===43?"pp0":off===44?"pm":"pg"].length:off===42?KI.t.base.length:off===47?KI.t.short.length:off===48?KI.t.sock.length:off===49?KI.t.arm.length:off===51?5:off===53?KI.t.num.length:KI.p[off]?.length??0;
+function kiDraw(cv,off,v,kb,o,gk){
+ const rgb=p=>{const c=u16(kb,o+p);return[c&31,c>>5&31,c>>10&31].map(x=>x<<3|x>>2)},W=[255,255,255];
+ /* un detalle del mismo color que el fondo no se veria: se dibuja con un color de muestra */
+ const near=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])<90,see=(p,base,s)=>near(rgb(p),rgb(base))?s:rgb(p);
+ const size=(w,h)=>{cv.width=w;cv.height=h;return cv.getContext("2d",{willReadFrequently:true})};
+ const has=v>=0&&v<Math.min(kiCount(off),KMAX[off]+1);cv.parentElement.hidden=false;
+ if(!has){const g=size(32,32);g.fillStyle="#fff";g.font="20px sans-serif";g.textAlign="center";g.fillText("?",16,23);return}
+ if(KI.p[off]){const im=kiImg["p"+off+"_"+v];if(im)size(im.width,im.height).drawImage(im,0,0);return}
+ /* recorte de una hoja cambiando los colores de muestra por los del kit */
+ const cut=(sheet,x,y,w,h,map)=>{const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d",{willReadFrequently:true}),im=kiImg[sheet];if(!im)return c;
+  g.drawImage(im,x,y,w,h,0,0,w,h);const d=g.getImageData(0,0,w,h),p=d.data;
+  for(let i=0;i<p.length;i+=4){if(!p[i+3])continue;const m=map.find(([s])=>Math.abs(p[i]-s[0])<9&&Math.abs(p[i+1]-s[1])<9&&Math.abs(p[i+2]-s[2])<9);if(m){p[i]=m[1][0];p[i+1]=m[1][1];p[i+2]=m[1][2]}}
+  g.putImageData(d,0,0);return c};
+ const cell=(t,i,w,h,map)=>{const[a,b,x,y]=KI.t[t][i];return cut(gk?b:a,x,y,w,h,map)};
+ if(off<=46){const g=size(48,40),collar=off===42?v:kb[o+42]?1:0;g.drawImage(cell("base",collar,48,40,[[W,rgb(0)]]),0,0);
+  if(off>42)g.drawImage(cell(off===43?"pp"+collar:off===44?"pm":"pg",v,48,40,[[W,see(KIPART[off],0,near(rgb(0),[32,232,224])?[255,212,0]:[32,232,224])]]),0,0);return}
+ if(off===47)return void size(32,32).drawImage(cell("short",v,32,32,[[W,rgb(10)],[[175,0,183],see(12,10,[175,0,183])],[[80,96,248],see(14,10,[80,96,248])],[[32,232,224],see(16,10,[32,232,224])]]),0,0);
+ if(off===48||off===49){const h=off===48?40:32,p=off===48?18:24;return void size(32,h).drawImage(cell(off===48?"sock":"arm",v,32,h,[[W,rgb(p)],[[80,96,248],see(p+2,p,[80,96,248])],[[32,232,224],see(p+4,p,[32,232,224])]]),0,0)}
+ /* letras y numeros: relleno y borde */
+ const two=off===51?v>1:v>5,p=off===51?30:34,map=two?[[[0,0,0],rgb(p+2)],[W,rgb(p)]]:[[[0,0,0],rgb(p)]];
+ if(off===51)return void size(256,64).drawImage(cut("15_bin_1",0,v*64,256,64,map),0,0);
+ size(64,128).drawImage(cell("num",v,64,128,map),0,0)}
+async function drawKicons(){const list=$("view").querySelectorAll("canvas[data-kic]");if(!list.length)return;const t=sel.kits;await kiLoad();if(t!==sel.kits||tab!=="kits")return;
+ const{b:kb,o:k0}=kitAt(t);for(const cv of list){const[k,off]=cv.dataset.kic.split(",").map(Number);kiDraw(cv,off,kb[k0+62*k+off],kb,k0+62*k,k%2===0)}}
+/* rejilla con todas las opciones, como en el juego */
+$("view").addEventListener("click",async e=>{const b=e.target.closest("[data-kpick]");if(!b)return;e.preventDefault();const[k,off]=b.dataset.kpick.split(",").map(Number),t=sel.kits;await kiLoad();
+ const{b:kb,o:k0,done}=kitAt(t),o=k0+62*k,n=Math.min(kiCount(off),KMAX[off]+1),dlg=document.createElement("dialog");dlg.className="kpick";
+ dlg.innerHTML=`<p><b>${esc(KB.find(x=>x[0]===off)[1])}</b> <button type="button" data-kv="x">Cerrar</button></p><div class="kpgrid k${off}">`+[...Array(n).keys()].map(v=>`<button type="button" data-kv="${v}"${kb[o+off]===v?' class="on"':""}><span><canvas></canvas></span>${v}</button>`).join("")+`</div>`;
+ document.body.append(dlg);dlg.querySelectorAll(".kpgrid canvas").forEach((cv,v)=>kiDraw(cv,off,v,kb,o,k%2===0));
+ dlg.addEventListener("close",()=>dlg.remove());
+ dlg.addEventListener("click",ev=>{const x=ev.target.closest("[data-kv]");if(!x)return;if(x.dataset.kv!=="x"){kb[o+off]=+x.dataset.kv;done();const sc=$("view").scrollTop;render();$("view").scrollTop=sc}dlg.close()});
+ dlg.showModal();dlg.querySelector(".kpgrid .on")?.focus()});
 function vKits(t){let h=`<h2>Kits: ${esc(teamName(t))}</h2>`+otherNote("kit",t);
- const{b:kb,o:k0,done:touched}=kitAt(t),done=()=>{touched();drawKits()};
- if(!afs)h+=`<p class="note">Para ver las texturas abre el 0_text.afs (con PESTeamEditor-run.bat se carga solo).</p>`;if(afs)h+=`<p>Ver: `+[["2d","2D (textura)"],["3d","3D (modelo)"]].map(([v,n])=>`<label style="margin-right:14px"><input type="radio" name="kview" value="${v}"${kitView===v?" checked":""}> ${n}</label>`).join("")+(kitView==="3d"?`<label style="margin-right:14px">Piel: <select id="vskin">${[0,1,2,3].map(i=>`<option value="${i}"${i===skinTone?" selected":""}>Tono ${i+1}</option>`).join("")}</select></label><span class="note">`+CAM_HELP+`</span>`:"")+`</p>`;
+ const{b:kb,o:k0,done:touched}=kitAt(t),done=()=>{touched();drawKits();drawKicons()};
+ if(!afs)h+=`<p class="note">Para ver las texturas abre el 0_text.afs (con PESTeamEditor-run.bat se carga solo).</p>`;if(afs)h+=`<p>Ver: `+[["2d","2D (textura)"],["3d","3D (modelo)"]].map(([v,n])=>`<label style="margin-right:14px"><input type="radio" name="kview" value="${v}"${k3d()===v?" checked":""}${v==="3d"&&isPS2()?' disabled title="Solo en PC por ahora"':""}> ${n}${v==="3d"&&isPS2()?" (solo PC)":""}</label>`).join("")+(k3d()==="3d"?`<label style="margin-right:14px">Piel: <select id="vskin">${[0,1,2,3].map(i=>`<option value="${i}"${i===skinTone?" selected":""}>Tono ${i+1}</option>`).join("")}</select></label><span class="note">`+CAM_HELP+`</span>`:"")+`</p>`;
  const KN=["Portero 1","Jugadores 1","Portero 2","Jugadores 2"];
  h+=`<div class="sub">`+KN.map((n,k)=>`<button type="button" data-ks="${k}"${k===kitSel?' class="on"':""}>${n}</button>`).join("")+`</div>`;
  KN.forEach((name,k)=>{const o=k0+62*k;h+=`<div class="kit kitrow" data-kc="${k}"${k===kitSel?"":" hidden"}>`;
-  if(afs)h+=`<div class="kview${kitView==="3d"?" d3":""}"><canvas id="kv${k}" width="512" height="256"></canvas>${kitView==="3d"?camBar("kv"+k):""}<p class="note"><span id="ki${k}">Cargando…</span> <button data-png="${k}">Guardar PNG</button></p></div>`;
+  if(afs)h+=`<div class="kview${k3d()==="3d"?" d3":""}"><canvas id="kv${k}" width="512" height="256"></canvas>${k3d()==="3d"?camBar("kv"+k):""}<p class="note"><span id="ki${k}">Cargando…</span> <button data-png="${k}">Guardar PNG</button></p></div>`;
   h+=`<div class="kopts">`;
   for(const[g,off,names]of COLORS)h+=`<div class="f"><span>${g}</span><span>`+names.map((n,i)=>{const p=o+off+2*i;return ctl(hex(u16(kb,p)),v=>{const c=[1,3,5].map(j=>parseInt(v.substr(j,2),16)>>3);w16(kb,p,u16(kb,p)&0x8000|c[0]|c[1]<<5|c[2]<<10);done()},{color:1,norender:1,title:g+" "+n})}).join("")+`</span></div>`;
-  h+=`<div class="grid">`+KB.map(([off,n])=>row(`${n} (0–${KMAX[off]})`,ctl(kb[o+off],v=>{kb[o+off]=v;done()},{norender:1,hi:KMAX[off]}))).join("")+`</div></div></div>`});
+  h+=`<div class="grid">`+KB.map(([off,n])=>{const inp=ctl(kb[o+off],v=>{kb[o+off]=v;done()},{norender:1,hi:KMAX[off],title:n});return off>=42&&off<=55?`<div class="f"><span>${n} (0–${KMAX[off]})</span><span class="kicw"><button type="button" class="kicb" data-kpick="${k},${off}" title="Ver las opciones"><canvas data-kic="${k},${off}" width="32" height="32"></canvas></button>${inp}</span></div>`:row(`${n} (0–${KMAX[off]})`,inp)}).join("")+`</div></div></div>`});
  return h+`<p class="note">Los valores numéricos son los índices internos del juego. "Licencia" distinta de 0 = el juego usa el gráfico propio del equipo; 0 = arma la camiseta por capas.</p>`}
 
 /* ---------- vista de kits (texturas de 0_text), igual que arma el juego ---------- */
@@ -959,7 +1042,7 @@ const LAYERS=[[1273,46,1,84,[[0,0,287,146],[287,0,225,256]]],[1501,45,1,59,[[0,0
 const WORDS=[0,4,3,2,1,5,6,7,8,9,10,11,12,13,14];
 const RANGES=[[1,28],[85,25],[60,25],[41,19],[29,12],[111,25],[136,23],[159,23],[182,22],[210,19],[228,12],[240,12],[252,2],[254,1],[255,1]];
 function licInfo(){ /* si el exe cargado tiene otra tabla de licenciados, se usa la suya */
- if(exe){try{const v=dv(exe),pe=v.getUint32(0x3c,true),n=v.getUint16(pe+6,true),sec=pe+24+v.getUint16(pe+20,true),base=v.getUint32(pe+52,true);
+ if(exe&&!isPS2()){try{const v=dv(exe),pe=v.getUint32(0x3c,true),n=v.getUint16(pe+6,true),sec=pe+24+v.getUint16(pe+20,true),base=v.getUint32(pe+52,true);
   const off=va=>{for(let i=0;i<n;i++){const h=sec+40*i,rva=u32(exe,h+12),sz=u32(exe,h+16),r=va-base-rva;if(r>=0&&r<sz)return u32(exe,h+20)+r}return -1};
   const b=off(0xd42f00),c=off(0xd42f20),p=off(0xd42f24);
   if(b>=0&&c>=0&&p>=0){const id=u32(exe,b),cnt=u32(exe,c),l=off(u32(exe,p));
@@ -1011,8 +1094,9 @@ const camMove=(c,r,u,d)=>{camWorld(c,r,u,d).forEach((v,i)=>c.t[i]+=v)};
 function camZoom(c,f,x,y,s){const z=Math.min(40,Math.max(.4,c.zoom*f)),k=1/(s*c.zoom)-1/(s*z);camMove(c,x*k,-y*k,0);c.zoom=z}
 /* la vista de un lienzo: su camara y que redibujar */
 function view3d(cv){
+ if(isPS2())return null;
  if(cv.id==="faceCv")return faceData?{cam:faceCam,draw:()=>drawHead(cv,faceData.mesh),all:()=>drawHead(cv,faceData.mesh)}:null;
- if(!/^kv\d$/.test(cv.id)||kitView!=="3d"||!kitImg[cv.id[2]]?.tris)return null;
+ if(!/^kv\d$/.test(cv.id)||k3d()!=="3d"||!kitImg[cv.id[2]]?.tris)return null;
  const one=v=>{const k=kitImg[v.id[2]];if(k?.tris)draw3d(v,k.tris,k)};
  return{cam:kitCam,draw:()=>one(cv),all:()=>{for(let k=0;k<4;k++){const v=$("kv"+k);if(v)one(v)}}}}
 /* a pantalla completa se dibuja con mas resolucion */
@@ -1058,6 +1142,8 @@ document.addEventListener("fullscreenchange",()=>{grips.clear();for(const cv of 
 /* ---------- vista 3D: el cuerpo del juego (0_text 1024) con la textura del kit ---------- */
 const BODY_ID=996,SKIN=[196,150,120],BOOTS=[34,34,38];
 let kitView="2d",bodyCache=null;const kitImg=[];
+/* en PS2 los modelos son de otro formato: sin vistas 3D hasta poder leerlos */
+const k3d=()=>isPS2()?"2d":kitView;
 try{kitView=localStorage.getItem("kitView")==="3d"?"3d":"2d"}catch(e){}
 function parseBody(m){if(u32(m,0)!==0x20040520)throw new Error("el modelo del cuerpo no se reconoce");
  const v=dv(m),end=u32(m,4),pT=u32(m,16),ix=u32(m,20),n=u32(m,pT),P=[];
@@ -1137,7 +1223,7 @@ async function drawKits(){
  kitImg.length=0;
  for(let k=0;k<4;k++){const cv=$("kv"+k),info=$("ki"+k);if(!cv)return;
   try{const res=await renderKit(t,k,b,o+62*k);let tris=null,why="";const model=b[o+62*k+60];
-   if(kitView==="3d")try{tris=await bodyTris(model)}catch(e){why=e.message}
+   if(k3d()==="3d")try{tris=await bodyTris(model)}catch(e){why=e.message}
    let skin=null;if(tris)try{skin=await skinImage()}catch(e){why=e.message}
    if(gen!==drawGen)return;kitImg[k]=res;res.tris=tris;res.skin=skin;
    if(tris)draw3d(cv,tris,res);else{cv.width=res.image.width;cv.height=res.image.height;cv.getContext("2d").putImageData(res.image,0,0)}info.textContent=res.text+(tris?" · cuerpo "+(BODY_ID+model):"")+(why?" · "+why:"")}
@@ -1154,15 +1240,15 @@ $("view").addEventListener("click",e=>{const k=e.target.dataset.png;if(k===undef
 /* los registros de datos (20 bytes: +1 id de estadio, +8 capacidad, +12 año, +16 zona) no van en el orden de los estadios */
 const ZONES=["Libre","Europa A","Europa B","África","América","Asia"];
 const stadRec=i=>{for(let r=0;r<36;r++){const d=E.stadDat+20*r;if(exe[d+1]===i)return d}return -1};
-function vStad(){let h=`<h2>Estadios</h2><table><tr><th>#</th>${view==="of"?"<th>Nombre (OF)</th>":""}${exe?"<th>Nombre (exe)</th><th>Capacidad</th><th>Año</th><th>Zona</th>":""}</tr>`;
+function vStad(){let h=`<h2>Estadios</h2><table><tr><th>#</th>${view==="of"?"<th>Nombre (OF)</th>":""}${exe?(overBuf()?`<th>Nombre (${isPS2()?'OVER':'exe'})</th>`:"")+"<th>Capacidad</th><th>Año</th><th>Zona</th>":""}</tr>`;
  const dirty=()=>{exeDirty=true;status()};
  for(let i=0;i<36;i++){const o=O.stad+61*i;h+=`<tr><td>${i}</td>${view==="of"?`<td>${ctl(cstr(of,o,61),v=>{setFixed(of,o,61,v);of[O.stad+61*36+i]=1;touch()},{text:1})}</td>`:""}`;
-  if(exe){const n=E.stadNames+61*i,d=stadRec(i);h+=`<td>${ctl(cstr(exe,n,61),v=>{setFixed(exe,n,61,v);dirty()},{text:1})}</td>${d<0?"<td></td><td></td><td></td>":`<td>${ctl(u32(exe,d+8),v=>{w32(exe,d+8,v);dirty()},{hi:999999})}</td><td>${ctl(u16(exe,d+12),v=>{w16(exe,d+12,v);dirty()},{hi:9999})}</td><td>${ctl(u32(exe,d+16),v=>{w32(exe,d+16,v);dirty()},{list:ZONES})}</td>`}`}
+  if(exe){const d=stadRec(i);h+=`${overBuf()?`<td>${ctl(stadName(i),v=>setStadName(i,v),{text:1})}</td>`:""}${d<0?"<td></td><td></td><td></td>":`<td>${ctl(u32(exe,d+8),v=>{w32(exe,d+8,v);dirty()},{hi:999999})}</td><td>${ctl(u16(exe,d+12),v=>{w16(exe,d+12,v);dirty()},{hi:9999})}</td><td>${ctl(u32(exe,d+16),v=>{w32(exe,d+16,v);dirty()},{list:ZONES})}</td>`}`}
   h+="</tr>"}
  return h+"</table>"}
 /* cada liga es un rango fijo de puestos de club escrito en el exe (BEE600): cambiar un equipo de liga es intercambiarlo con otro */
 const LEAGUES=[[64,83],[84,103],[104,123],[124,141],[142,161],[162,180],[181,185],[186,203]];
-function leagueRanges(){if(exe){const r=LEAGUES.map((_,i)=>[u32(exe,0x7ee5f0+8*i),u32(exe,0x7ee5f4+8*i)]);
+function leagueRanges(){const B=overBuf(),at=isPS2()?OVR.lg[0].range+64:0x7ee5f0;if(B){const r=LEAGUES.map((_,i)=>[u32(B,at+8*i),u32(B,at+4+8*i)]);
   if(r.every(([a,b])=>a>=64&&a<=b&&b<204))return r}
  return LEAGUES}
 let swapSel=[64,84];
@@ -1182,25 +1268,28 @@ const LG_COPIES=[{name:0x95be50,logo:0x95bea0,range:0x95bef0},{name:0x7ee510,log
 const LG_EXTRA={1:[57,61],3:[62,63]}; /* clásicas que el juego agrega solo */
 const LG_NAMES=[[0x66007d,"Europa A",0],[0x66007e,"Europa B",1],[0x66007f,"África",2],[0x660080,"América",3],[0x660081,"Asia y Oceanía",4],[0x660095,"Otras ligas A",13],[0x660096,"Otras ligas B",14],[0x6600ac,"Otras ligas C",15]];
 const LG_CLUB={8:"Inglaterra",9:"Francia",10:"Italia",11:"Países Bajos",12:"España"};
-const i32=o=>u32(exe,o)|0;
-const lgRange=i=>[i32(LG_COPIES[0].range+8*i),i32(LG_COPIES[0].range+8*i+4)];
-const lgTitle=i=>{const n=i32(LG_COPIES[0].name+4*i);return n===-2?LG_CLUB[i]||"Liga":n===-1?"(vacío)":LG_NAMES.find(x=>x[0]===n)?.[1]??(i===16?"Equipo de Liga Máster":"Texto "+n.toString(16))};
-function setLgName(i,n){const src=LG_NAMES.find(x=>x[0]===n);
- for(const c of LG_COPIES){w32(exe,c.name+4*i,n>>>0);if(src&&i32(c.logo+4*i)===-1)w32(exe,c.logo+4*i,u32(exe,c.logo+4*src[2]))}
- exeDirty=true;status()}
+const i32=o=>u32(overBuf(),o)|0;
+const lgCopies=()=>isPS2()?OVR.lg:LG_COPIES;
+const lgRange=i=>[i32(lgCopies()[0].range+8*i),i32(lgCopies()[0].range+8*i+4)];
+const lgTitle=i=>{const n=i32(lgCopies()[0].name+4*i);return n===-2?LG_CLUB[i]||"Liga":n===-1?"(vacío)":LG_NAMES.find(x=>x[0]===n)?.[1]??(i===16?"Equipo de Liga Máster":"Texto "+n.toString(16))};
+function setLgName(i,n){const src=LG_NAMES.find(x=>x[0]===n),B=overBuf();
+ for(const c of lgCopies()){w32(B,c.name+4*i,n>>>0);if(src&&i32(c.logo+4*i)===-1)w32(B,c.logo+4*i,u32(B,c.logo+4*src[2]))}
+ overTouch()}
 function setLg(i,end,v){const r=lgRange(i);r[end]=v;
  if(v<0){r[0]=r[1]=-1}else{if(r[1-end]<0)r[1-end]=v;
   if(r[0]>r[1])return alert("«Desde» no puede ser mayor que «Hasta».");
   const x=LG_EXTRA[i],n=r[1]-r[0]+1+(x?x[1]-x[0]+1:0);
   if(n>20)return alert(`${lgTitle(i)}: 20 equipos como máximo${x?" (contando las clásicas que agrega el juego)":""}.`);
-  if(i32(LG_COPIES[0].name+4*i)===-1)setLgName(i,0x660095)}
- for(const c of LG_COPIES){w32(exe,c.range+8*i,r[0]>>>0);w32(exe,c.range+8*i+4,r[1]>>>0)}
- exeDirty=true;status()}
+  if(i32(lgCopies()[0].name+4*i)===-1)setLgName(i,0x660095)}
+ const B=overBuf(),put=(b,at)=>{w32(b,at+8*i,r[0]>>>0);w32(b,at+8*i+4,r[1]>>>0)};
+ for(const c of lgCopies())put(B,c.range);
+ if(isPS2()&&i<16){put(exe,OVR.sleRange);exeDirty=true}
+ overTouch()}
 const lgTeams=([a,b])=>a<0||b<a||b>295?[]:[...Array(b-a+1).keys()].map(k=>a+k);
-function vRanges(){if(!exe)return"<h2>Selecciones y clubes</h2><p class='note'>Abre el pes6.exe.</p>";
+function vRanges(){if(!exe||!overBuf())return`<h2>Selecciones y clubes</h2><p class='note'>Abre ${isPS2()?"el SLES y el OVER.AFS":"el pes6.exe"}.</p>`;
  const names=[...Array(296).keys()].map(t=>esc(teamName(t)));
  const sel=(i,end)=>{const cur=lgRange(i)[end];return`<select data-lg="${i}" data-end="${end}"><option value="-1">—</option>`+names.map((n,t)=>`<option value="${t}"${t===cur?" selected":""}>${t}. ${n}</option>`).join("")+"</select>"};
- const nameSel=i=>{const n=i32(LG_COPIES[0].name+4*i);if(n===-2||i===16)return esc(lgTitle(i));
+ const nameSel=i=>{const n=i32(lgCopies()[0].name+4*i);if(n===-2||i===16)return esc(lgTitle(i));
   return`<select data-lgname="${i}">`+[[-1,"(vacío)"],...LG_NAMES].map(([v,t])=>`<option value="${v}"${v===n?" selected":""}>${t}</option>`).join("")+"</select>"};
  const block=(title,from,to)=>`<h2>${title}</h2><table><tr><th>#</th><th>Liga</th><th>Desde</th><th>Hasta</th><th>Equipos</th></tr>`
   +[...Array(to-from+1).keys()].map(k=>{const i=from+k,x=LG_EXTRA[i];return`<tr><td>${i}</td><td>${nameSel(i)}</td><td>${sel(i,0)}</td><td>${sel(i,1)}</td><td>${lgTeams(lgRange(i)).length}${x?" + "+(x[1]-x[0]+1)+" clásicas":""}</td></tr>`}).join("")+"</table>";
@@ -1238,15 +1327,27 @@ const afsEntry=async id=>{if(!afs||id>=afs.count)throw new Error("el 0_text no t
 const refName=i=>(refNames||REF_NAMES)[i]||"Árbitro "+i;
 const preName=i=>`Presidente ${Math.floor(i/11)+1} · grupo ${i%11+1}`;
 const offT=()=>offKind==="ref"?REF:PRE;
-const offAt=(T,i)=>T.off+T.size*i;
-function offOk(){if(!exe||exe.length<REF.off+REF.size*REF.n)return false;for(let i=0;i<PRE.n;i++)if(exe[offAt(PRE,i)]!==0xc2)return false;for(let i=0;i<REF.n;i++)if(exe[offAt(REF,i)+20]!==0xc1)return false;return true}
+/* en PS2 los presidentes viven en un AFS aparte: se trabaja sobre un recorte de 22 fichas */
+const obuf=ref=>ref?exe:overBuf();
+const offAt=(T,i)=>(T===PRE&&isPS2()?OVR.pre:T.off)+T.size*i;
+function offOk(ref=offKind==="ref"){const B=obuf(ref),T=ref?REF:PRE,mark=ref?0xc1:0xc2,look=ref?20:0;
+ if(!B||B.length<offAt(T,T.n))return false;for(let i=0;i<T.n;i++)if(B[offAt(T,i)+look]!==mark)return false;return true}
+async function loadOver(path){const r=await fetch("/api/read?p="+encodeURIComponent(path));
+ if(!r.ok)throw new Error("No se pudo leer "+path+": "+await r.text());const data=new Uint8Array(await r.arrayBuffer());
+ if(data.length<OVR.stad[0]+61*36||data[0]!==65||data[1]!==70||data[2]!==83||[...Array(PRE.n).keys()].some(i=>data[OVR.pre+PRE.size*i]!==0xc2))return false;
+ over={path,data,orig:data.slice(),dirty:false};return true}
+/* solo se escriben los tramos que cambiaron */
+async function saveOver(){const{data,orig,path}=over;
+ for(let i=0;i<data.length;i++){if(data[i]===orig[i])continue;let end=i+1;for(let j=end;j<data.length&&j<end+64;j++)if(data[j]!==orig[j])end=j+1;
+  await patch(path,i,data.slice(i,end));i=end}
+ over.orig=data.slice();over.dirty=false}
 /* posicion de cada campo dentro de la ficha de apariencia */
 const LK={skinColour:1,faceType:3,hairId:4,hairColourPattern:6,facialHairType:7,facialHairColor:8,height:9,weight:10,headHeight:12,headWidth:13,eyesColor1:14,eyesColor2:15,faceId:16,browsType:20,eyesType:21,noseType:22,cheeksType:23,mouthType:24,jawType:25,headOverallPosition:26,browsHeight:27,browsAngle:28,browsEyeBrowSpacing:29,eyesPosition:30,eyesAngle:31,eyesSizeLength:32,eyesSizeWidth:33,noseHeight:34,noseWidth:35,cheeksShape:36,mouthSize:37,mouthPosition:38,jawChin:39,jawWidth:40};
 const WIDE={hairId:1,faceId:1};
 const lkGet=(b,o,n)=>WIDE[n]?u16(b,o+LK[n]):b[o+LK[n]];
 const lkSet=(b,o,n,v)=>{if(WIDE[n])w16(b,o+LK[n],v);else b[o+LK[n]]=v};
-const offDirty=()=>{exeDirty=true;status()};
-function offCtl(o,[n,label,opt={}]){const v=lkGet(exe,o,n),set=x=>{lkSet(exe,o,n,x);offDirty()},max=WIDE[n]?65535:255,w=2**(F[n]?.w??8)-1;let h;
+const offDirty=()=>{if(offKind==="pre")overTouch();else{exeDirty=true;status()}};
+function offCtl(o,[n,label,opt={}]){const B=obuf(offKind==="ref"),v=lkGet(B,o,n),set=x=>{lkSet(B,o,n,x);offDirty()},max=WIDE[n]?65535:255,w=2**(F[n]?.w??8)-1;let h;
  if(opt.list)h=ctl(v,set,{list:opt.list,norender:1});
  else if(opt.inv!==undefined)h=ctl(opt.inv-v,x=>set(opt.inv-x),{min:opt.inv-w,hi:opt.inv,norender:1});
  else{const a=opt.add||0;h=ctl(v+a,x=>set(x-a),{min:a,hi:Math.min(max,w)+a,norender:1})}
@@ -1257,10 +1358,10 @@ function offLook(o){const G=LOOK.map(([g,l],i)=>[i,g,l.filter(x=>x[0] in LK)]).f
   G.map(([i,g,l])=>`<div data-pane="${i}"${i===cur?"":" hidden"}><h4>${g}</h4><div class="grid">`+l.map(x=>offCtl(o,x)).join("")+`</div></div>`).join("")+`</div></div>`}
 $("view").addEventListener("click",e=>{const b=e.target.closest("[data-otab]");if(!b)return;offTab=+b.dataset.otab;try{localStorage.setItem("offTab",offTab)}catch(x){}render()});
 function vOff(){
- if(!exe)return `<h2>Árbitros y presidentes</h2><p class="note">Abre el pes6.exe.</p>`;
- if(!offOk())return `<h2>Árbitros y presidentes</h2><p class="warn">En este exe no reconozco las tablas de árbitros y presidentes (se esperan las del PES6 PC 1.00).</p>`;
- const ref=offKind==="ref",T=offT(),i=offSel[offKind],at=offAt(T,i),o=at+T.look,nameOf=ref?refName:preName;
+ if(!exe)return `<h2>Árbitros y presidentes</h2><p class="note">Abre el ${PLATS[plat].name}.</p>`;
+ const ref=offKind==="ref",T=offT(),i=offSel[offKind],at=offAt(T,i),o=at+T.look,nameOf=ref?refName:preName,B=obuf(ref);
  let h=`<h2>Árbitros y presidentes</h2><div class="sub"><button data-off="ref" class="${ref?"on":""}">Árbitros (81)</button><button data-off="pre" class="${ref?"":"on"}">Presidentes (22)</button></div>`;
+ if(!offOk())return h+(!ref&&isPS2()?`<p class="note">Los presidentes de PS2 están en OVER.AFS (junto al SLES).</p><p><button type="button" data-off="over">Abrir OVER.AFS</button></p>`:`<p class="warn">No reconozco la tabla en este ${PLATS[plat].name}.</p>`);
  h+=`<p><select id="offSel">${[...Array(T.n).keys()].map(k=>`<option value="${k}"${k===i?" selected":""}>${k+1}. ${esc(nameOf(k))}</option>`).join("")}</select></p>`;
  const OT=ref?["Datos","Apariencia","Exportar"]:["Apariencia","Exportar"],ot=OT[Math.min(offTab,OT.length-1)];
  h+=`<div class="ptabs">`+OT.map((n,k)=>`<button type="button" data-otab="${k}"${n===ot?' class="on"':""}>${n}</button>`).join("")+`</div>`;
@@ -1271,18 +1372,18 @@ function vOff(){
   <p><button data-off="export">Exportar este (ZIP)</button> <button data-off="all">Exportar todos (ZIP)</button> <button data-off="import">Importar ${ref?"referee.ref":"president.pre"} en este</button><input type="file" id="offFile" accept="${ref?".ref":".pre"}" hidden></p>
   <p class="note">${offMsg?esc(offMsg):`Descomprime el ZIP en Kitserver\\GDB\\${ref?"referees":"trophy"} y asigna la carpeta en ${ref?"map.txt":"map_president.txt"}.`}</p>`;
  }
- else if(ot==="Datos"){h+=`<div class="grid">`+row("Nacionalidad",ctl(exe[at+4],v=>{w16(exe,at+4,v);w16(exe,at+8,v);offDirty()},{list:REF_NATS,norender:1}))
-   +row("Severidad de tarjetas (byte 64)",ctl(exe[at+64],v=>{exe.fill(v,at+64,at+68);offDirty()},{hi:255,norender:1}))+`</div><p class="note">Referee Server usa Lenient = 20, Medium = 50, Strict = 88.</p>`}
+ else if(ot==="Datos"){h+=`<div class="grid">`+row("Nacionalidad",ctl(B[at+4],v=>{w16(B,at+4,v);w16(B,at+8,v);offDirty()},{list:REF_NATS,norender:1}))
+   +row("Severidad de tarjetas (byte 64)",ctl(B[at+64],v=>{B.fill(v,at+64,at+68);offDirty()},{hi:255,norender:1}))+`</div><p class="note">Referee Server usa Lenient = 20, Medium = 50, Strict = 88.</p>`}
  else h+=offLook(o);
  return h}
 /* referee.txt / president.txt: mismos nombres de clave que leen las DLL */
-function offTxt(ref,i,name){const T=ref?REF:PRE,at=offAt(T,i),o=at+T.look,g=n=>lkGet(exe,o,n),L=["# Exportado con PES Team Editor"];
- if(ref){if(offRef)L.push("# Con referee.ref en la carpeta, esos datos mandan sobre este archivo");L.push(`name = "${name}"`,`nationality = "${REF_NATS[exe[at+4]]??"Free Nationality"}"`)}
+function offTxt(ref,i,name){const T=ref?REF:PRE,at=offAt(T,i),o=at+T.look,B=obuf(ref),g=n=>lkGet(B,o,n),L=["# Exportado con PES Team Editor"];
+ if(ref){if(offRef)L.push("# Con referee.ref en la carpeta, esos datos mandan sobre este archivo");L.push(`name = "${name}"`,`nationality = "${REF_NATS[B[at+4]]??"Free Nationality"}"`)}
  L.push(`height = ${148+g("height")}`,`weight = ${g("weight")}`,`head.height = ${g("headHeight")-7}`,`head.width = ${g("headWidth")-7}`,
   "","# color de piel 1..4",`skin.colour = ${g("skinColour")+1}`,"");
  if(g("faceType")===2)L.push("# cara especial del juego (se usa si no hay face.bin)",`face.id = ${g("faceId")}`);
  L.push(`hair.id = ${g("hairId")}`,`hair.colour.pattern = ${g("hairColourPattern")+1}`,`facial.hair.type = ${g("facialHairType")}`,`facial.hair.colour = ${g("facialHairColor")+1}`);
- if(ref){const c=u32(exe,at+64);L.push("","# Lenient, Medium, Strict, Default o Custom","cardStrictness = Custom",`customCardStrictness = ${c|0}`)}
+ if(ref){const c=u32(B,at+64);L.push("","# Lenient, Medium, Strict, Default o Custom","cardStrictness = Custom",`customCardStrictness = ${c|0}`)}
  return L.join("\r\n")+"\r\n"}
 /* archivos de cara y peinado en 0_text segun el tipo de cara y la piel (las tablas que usa el juego) */
 const FACE1=[1957,2158,1917,1891],FACE2=[2402,2764,2331,2284],HAIR1=[4989,5190,4949,4923],HAIR0=3404;
@@ -1291,11 +1392,11 @@ function faceFiles(faceType,skin,faceId,hairId){const s=skin&3;
  if(faceType===2)return{face:FACE2[s]+faceId,hair:HAIR0+hairId};
  return{face:null,hair:HAIR0+hairId}}
 const dirName=s=>s.replace(/[\\/:*?"<>|\x00-\x1f]/g,"_").trim().replace(/\.+$/,"")||"sin nombre";
-async function offFiles(ref,i,folder,warn){const T=ref?REF:PRE,at=offAt(T,i),o=at+T.look,g=n=>lkGet(exe,o,n),dir=dirName(folder)+"/",out=[];
+async function offFiles(ref,i,folder,warn){const T=ref?REF:PRE,at=offAt(T,i),o=at+T.look,B=obuf(ref),g=n=>lkGet(B,o,n),dir=dirName(folder)+"/",out=[];
  const name=ref?refName(i):folder;
  out.push([dir+(ref?"referee.txt":"president.txt"),te.encode(offTxt(ref,i,name))]);
- if(ref){if(offRef){const nm=te.encode(name),b=new Uint8Array(113+nm.length);b.set(exe.subarray(at,at+REF.size));b.set(nm,112);out.push([dir+"referee.ref",b])}}
- else out.push([dir+"president.pre",exe.slice(at,at+PRE.size)]);
+ if(ref){if(offRef){const nm=te.encode(name),b=new Uint8Array(113+nm.length);b.set(B.subarray(at,at+REF.size));b.set(nm,112);out.push([dir+"referee.ref",b])}}
+ else out.push([dir+"president.pre",B.slice(at,at+PRE.size)]);
  if(offBins&&g("faceType")){if(!afs)warn.add("sin 0_text abierto no se incluyen face.bin ni hair.bin");else{
   const f=faceFiles(g("faceType"),g("skinColour"),g("faceId"),g("hairId"));
   /* el peinado de una cara "Original" va con la cara; el de las demas solo hace falta si no es un peinado comun */
@@ -1310,11 +1411,11 @@ async function offExport(all){const ref=offKind==="ref",T=offT(),warn=new Set();
 async function offImport(file){const ref=offKind==="ref",T=offT(),i=offSel[offKind],at=offAt(T,i),b=new Uint8Array(await file.arrayBuffer());
  if(ref?(b.length<104||b[20]!==0xc1):(b.length!==42||b[0]!==0xc2))throw new Error(`${file.name} no es ${ref?"un referee.ref":"un president.pre"} de PES6.`);
  /* se conservan el numero de ficha y la marca de tipo que ya tiene el exe */
- if(ref){const keep=[exe[at],exe[at+16]];exe.set(b.subarray(0,104),at);exe[at]=keep[0];exe[at+16]=keep[1]}else exe.set(b,at);
- offDirty();offMsg=file.name+" importado (falta guardar el exe)."}
+ const B=obuf(ref);if(ref){const keep=[B[at],B[at+16]];B.set(b.subarray(0,104),at);B[at]=keep[0];B[at+16]=keep[1]}else B.set(b,at);
+ offDirty();offMsg=file.name+" importado (falta guardar)."}
 const offRender=()=>{const s=$("view").scrollTop;render();$("view").scrollTop=s};
 $("view").addEventListener("click",async e=>{const k=e.target.dataset.off;if(!k)return;
- try{if(k==="ref"||k==="pre"){offKind=k;offName="";offMsg="";render()}
+ try{if(k==="over")await openFile("over");else if(k==="ref"||k==="pre"){offKind=k;offName="";offMsg="";render()}
   else if(k==="import")$("offFile").click();
   else{await offExport(k==="all");offRender()}}catch(x){alert(x.message)}});
 $("view").addEventListener("change",async e=>{const id=e.target.id;
@@ -1445,7 +1546,7 @@ function beardTex(found,sp,skin){const type=sp.beard;if(!type)return null;const 
  for(let c=0x60;c<0xC0;c++){for(let j=0;j<3;j++)mix[4*c+j]=pal[4*c+j];mix[4*c+3]=a0[4*c+3]}
  const cell=(type-1)>>2;return{...sheet(t,mix),du:(cell%11)*23/256,dv:Math.floor(cell/11)*42/128,density:DENSITY[type&3][skin]/255}}
 /* variante de calce del peinado: compuesta 0, especial 1 sin cambios, predefinida segun la tabla del exe (0xD431C0) */
-function hairFitOf(sp,skin){if(sp.faceType===0)return 0;if(sp.faceType!==2||!exe)return 3;
+function hairFitOf(sp,skin){if(sp.faceType===0)return 0;if(sp.faceType!==2||!exe||isPS2())return 3;
  const o=u32(exe,0x9431c0+4*skin)-0x400000+sp.faceId;return o>0&&o<exe.length?exe[o]:3}
 function composeFace(parts){const W=64,H=128,idx=new Uint8Array(W*H);
  parts.forEach((t,k)=>{if(!t)return;const[x,y,w,h]=PART_RECT[k],mirror=x+w<33;
@@ -1511,11 +1612,11 @@ function drawHead(cv,mesh,cam=faceCam){if(typeof cam==="number")cam={...newCam()
  cv.view={Z,W,H,S};cv.getContext("2d").putImageData(im,0,0)}
 const TYPE_F=["browsType","eyesType","noseType","cheeksType","mouthType","jawType"];
 const specFrom=g=>({eye:g("eyesColor2"),eye1:g("eyesColor1"),hair:g("hairColourPattern"),rgb:["hairColorR","hairColorG","hairColorB"].map(n=>63-g(n)),beard:g("facialHairType"),beardColor:g("facialHairColor"),faceType:g("faceType"),skin:g("skinColour"),faceId:g("faceId"),hairId:g("hairId"),types:TYPE_F.map(g),shape:morphs().map(g)});
-const faceBlock=()=>`<div class="face3d"><label><input type="checkbox" id="faceOn"${faceOn?" checked":""}> Ver cara y peinado en 3D</label>`+
+const faceBlock=()=>isPS2()?`<div class="face3d"><label><input type="checkbox" disabled> Ver cara y peinado en 3D</label><p class="note">La vista 3D solo funciona con la versión de PC por ahora.</p></div>`:`<div class="face3d"><label><input type="checkbox" id="faceOn"${faceOn?" checked":""}> Ver cara y peinado en 3D</label>`+
  (faceOn?afs?`<br><canvas id="faceCv" width="720" height="840" title="${CAM_HELP}"></canvas>${camBar("faceCv")}<div class="note" id="faceInfo">Cargando…</div><button type="button" id="faceExp" title="Los archivos del 0_text de la cara y el peinado que se ven, en un ZIP">Descargar archivos de esta cara</button>`:`<p class="note">Falta el 0_text.</p>`:"")+`</div>`;
 function faceSpecNow(){
  if(tab==="players")return specFrom(n=>get(sel.players,n));
- if(tab==="off"&&exe&&offOk()){const o=offAt(offT(),offSel[offKind])+offT().look;return{...specFrom(n=>n in LK?lkGet(exe,o,n):0),eye1:3}}
+ if(tab==="off"&&exe&&offOk()){const B=obuf(offKind==="ref"),o=offAt(offT(),offSel[offKind])+offT().look;return{...specFrom(n=>n in LK?lkGet(B,o,n):0),eye1:3}}
  return null}
 async function drawFace(){const cv=$("faceCv");if(!cv)return;const gen=++faceGen,info=$("faceInfo");
  try{const sp=faceSpecNow();if(!sp)return;const key=afs.path+JSON.stringify(sp);
@@ -1570,7 +1671,7 @@ const IMOF=[["players","Jugadores","Nombre, camiseta, habilidades, posiciones y 
  ["crowd","Color de hinchada","Solo clubes con color cambiado en el Option File. En el Option File ese color vuelve a «por defecto» para que el juego use el de 0_text."],
  ["stad","Estadio de cada club","Solo los clubes con estadio cambiado en el Option File."],["names","Nombres de clubes","Nombre y abreviatura editados en el Option File; se escriben en el pes6.exe."],
  ["stadNames","Nombres de estadios","Se escriben en el pes6.exe."]];
-function vImpOF(){const needExe=k=>(k==="names"||k==="stadNames")&&!exe;
+function vImpOF(){const needExe=k=>(k==="names"||k==="stadNames")&&!exe||k==="stadNames"&&!overBuf();
  return `<h2>Importar del Option File a la base de datos</h2><p class="note">Copia del Option File abierto a 0_text (y al exe cuando se indica). No se graba nada en disco hasta que guardes.</p>`
   +IMOF.map(([k,n,d])=>`<p><label><input type="checkbox" data-iof="${k}"${imOf[k]&&!needExe(k)?" checked":""}${needExe(k)?" disabled":""}> <b>${n}</b></label><br><span class="note">${d}${needExe(k)?" Necesita el pes6.exe abierto.":""}</span></p>`).join("")
   +`<p><button type="button" id="iofAll">Marcar todo</button> <button type="button" id="iofGo">Importar a la base de datos</button></p>`+(imReport?`<div class="card">${imReport}</div>`:"")}
@@ -1592,14 +1693,14 @@ function importFromOF(opt){commit();const src=S.of.w,d=S.db,w=d.w,n={},skip=[];c
    if(opt.names&&exe&&src[c+56]){const a=cstr(src,c,49),ab=cstr(src,c+49,4);let ok=true,ch=false;
      for(const[k,v]of[[0,a],[4,ab]])if(v&&exeStr(u32(exe,E.teams+16*t+k))?.s!==v){if(setTeamName(t,k,v))ch=true;else ok=false}
      if(ch)add("names");if(!ok)skip.push(teamName(t)+" (no entra el nombre en el exe)")}}}
- if(opt.stadNames&&exe)for(let i=0;i<36;i++){const a=cstr(src,O.stad+61*i,61),at=E.stadNames+61*i;if(a&&a!==cstr(exe,at,61)){setFixed(exe,at,61,a);exeDirty=true;add("stadNames")}}
+ if(opt.stadNames&&overBuf())for(let i=0;i<36;i++){const a=cstr(src,O.stad+61*i,61);if(a&&a!==stadName(i)){setStadName(i,a);add("stadNames")}}
  if(opt.names||opt.stadNames)dbNames();
  /* se pasa a 0_text ya mismo, para que no cuente como cambio pendiente hacia el Option File */
  const stay=view;flushDB();if(stay==="of")S.of.base=S.of.w.slice();
  return{n,skip:[...new Set(skip)]}}
 $("view").addEventListener("click",e=>{const id=e.target.id;
  if(id==="iofAll"){const on=IMOF.some(([k])=>!imOf[k]);for(const[k]of IMOF)imOf[k]=on;render()}
- else if(id==="iofGo"){const opt={...imOf};if(!exe)opt.names=opt.stadNames=false;if(!Object.values(opt).some(x=>x))return alert("Marca al menos una opción.");
+ else if(id==="iofGo"){const opt={...imOf};if(!exe)opt.names=opt.stadNames=false;if(!overBuf())opt.stadNames=false;if(!Object.values(opt).some(x=>x))return alert("Marca al menos una opción.");
   if(!confirm("Se reemplazarán en la base de datos los datos marcados con los del Option File. ¿Continuar?"))return;
   const{n,skip}=importFromOF(opt),L={players:"jugadores",squad:"plantillas revisadas",teams:"equipos con plantilla, dorsales o formación cambiados",kits:"kits",stad:"estadios de club",crowd:"colores de hinchada",names:"nombres de clubes",stadNames:"nombres de estadios"};
   delete n.squad;const l=Object.entries(n).map(([k,v])=>`<li>${v} ${L[k]}</li>`).join("");
@@ -1607,8 +1708,150 @@ $("view").addEventListener("click",e=>{const id=e.target.id;
    +(skip.length?`<p class="warn">No se pasaron (jugadores creados o sin lugar): ${skip.map(esc).join(", ")}</p>`:"");
   status();render()}});
 
+/* ---------- cambios por lotes ---------- */
+const bat={sec:"players",f:{team:"",nat:"",pos:"",amin:"",amax:""},rules:[{f:"attack",op:"add",v:1}],undo:[],msg:"",names:null,namesFile:"",onlyNew:true,
+ src:64,dst:"",kits:[true,true,true,true],a:64,b:65,swapKits:true,file:64};
+const KITN=["Portero 1","Jugadores 1","Portero 2","Jugadores 2"];
+const SIN_RELATO=52685;
+let batCache=null;
+/* catalogo de campos: {grupo:[[campo,nombre,{lo,hi,list,raw,show}]]} */
+function batCat(){if(batCache)return batCache;
+ const num=(add,lo,hi)=>({lo,hi,raw:v=>v-add,show:r=>r+add}),look=(n,o={})=>{const max=2**F[n].w-1;
+  if(o.list||o.zeroNo){const len=o.list?Math.min(max+1,o.list.length):max+1;return{list:[...Array(len).keys()].map(i=>o.list?o.list[i]:i?String(i):"No"),lo:0,hi:len-1,raw:v=>v,show:r=>r}}
+  if(o.inv!==undefined)return{lo:o.inv-max,hi:o.inv,raw:v=>o.inv-v,show:r=>o.inv-r};
+  const a=o.add||0;return num(a,a,max+a)},yes=n=>look(n,{list:NOSI}),d=([n,l,o])=>[n,l,look(n,o)];
+ const cat={"Habilidades":[["*abil","Todas las habilidades (1-99)",num(0,1,99)],...ABIL.map(([n,l])=>[n,l,num(0,1,99)]),
+   ...[["Consistency","Consistencia"],["ConditionFitness","Estado físico"],["weakFootAccuracy","Pie débil: precisión"],["weakFootFrequency","Pie débil: frecuencia"]].map(([n,l])=>[n,l,num(1,1,8)])],
+  "Habilidades especiales":SPEC.map(([n,l])=>[n,l,yes(n)]),
+  "Posiciones que puede jugar":POS.map(([n])=>[n,POSN[n],yes(n)]),
+  "Datos básicos":[["age","Edad",num(15,15,15+2**F.age.w-1)],d(["dominantFoot","Pie dominante",{list:["Derecho","Izquierdo"]}]),d(["injury","Resistencia a lesiones",{list:["C","B","A"]}]),...BASICS.map(d),["growthType","Tipo de progreso",look("growthType")]],
+  "ID de relato":[["callnameId","ID de relato",look("callnameId")],["*auto","Relato según el nombre (archivo de nombres)",null]]};
+ for(const[g,list]of LOOK)cat[g]=list.map(d);
+ cat["Físico"].unshift(["*phys","Todas las medidas del físico",{lo:-7,hi:7}]);
+ return batCache=cat}
+const batFind=f=>Object.values(batCat()).flat().find(x=>x[0]===f);
+/* una regla "todas..." se convierte en una por campo */
+const batExpand=r=>r.f==="*abil"?ABIL.map(([n])=>({...r,f:n})):r.f==="*phys"?LOOK.find(g=>g[0]==="Físico")[1].map(([n])=>({...r,f:n})):[r];
+const batTeams=()=>[...Array(204).keys()];
+function batScope(v){const all=batTeams();if(v==="nat")return all.slice(0,64);if(v==="club")return all.slice(64);
+ if(v.startsWith("lg")){const[a,b]=leagueRanges()[+v.slice(2)];return all.slice(a,b+1)}
+ return v===""?all:[+v]}
+function batScopeOptions(cur,allLabel){const o=(v,n)=>`<option value="${v}"${String(v)===String(cur)?" selected":""}>${esc(n)}</option>`;
+ return o("",allLabel)+`<optgroup label="Grupos">${o("nat","Todas las selecciones")}${o("club","Todos los clubes")}${leagueRanges().map(([a,b],i)=>o("lg"+i,`Liga ${i+1}: ${teamName(a)} … ${teamName(b)}`)).join("")}</optgroup>
+  <optgroup label="Un equipo">${teamList().map(t=>o(t,teamName(t))).join("")}</optgroup>`}
+function batIds(){const f=bat.f;let ids;
+ if(f.team==="")ids=allIds();else ids=[...new Set(batScope(f.team).concat(+f.team>=204?[+f.team]:[]).filter(t=>t<204||String(t)===f.team).flatMap(t=>[...Array(squadInfo(t).n).keys()].map(i=>slotId(t,i))).filter(validId))];
+ return ids.filter(id=>(f.nat===""||get(id,"nationality")===+f.nat)&&(f.pos===""||get(id,"RegisteredPosition")===+f.pos)
+  &&(f.amin===""||get(id,"age")+15>=+f.amin)&&(f.amax===""||get(id,"age")+15<=+f.amax))}
+/* ----- nombres de relato: mismo archivo que usaba el PES6 OF Team Editor ----- */
+const plain=s=>s.normalize("NFD").replace(/[^a-zA-Z0-9 ]/g,"").toLowerCase().trim();
+function readCallnames(b){const n=b.length>34?u16(b,32):0;if(!n||48*n+32>b.length)throw new Error("No reconozco el formato del archivo de nombres.");
+ const m=new Map();for(let i=1;i<=n;i++){const o=48*i,s=plain(td8.decode(b.subarray(o,o+32)).split("\0")[0]);if(s&&!m.has(s))m.set(s,u16(b,o-8))}return m}
+function matchCallname(name){const p=plain(name);if(bat.names.has(p))return bat.names.get(p);
+ for(const w of p.split(/ +/).reverse())if(bat.names.has(w))return bat.names.get(w)}
+/* lista de cambios [id, [campo, valor guardado anterior, nuevo]...] sin tocar nada */
+function batPlan(){const rules=bat.rules.flatMap(batExpand),out=[];
+ for(const id of batIds()){const now=new Map(),val=f=>now.has(f)?now.get(f):get(id,f),set=(f,v)=>now.set(f,v);
+  for(const r of rules){
+   if(r.f==="*auto"){if(!bat.names||pName(id).startsWith("("))continue;const c=val("callnameId");if(bat.onlyNew&&c&&c!==SIN_RELATO)continue;
+    const m=matchCallname(pName(id));if(m!==undefined)set("callnameId",m);continue}
+   const x=batFind(r.f)?.[2];if(!x||!Number.isFinite(+r.v))continue;const op=x.list?"set":r.op;
+   const shown=op==="set"?+r.v:x.show(val(r.f))+(op==="add"?+r.v:-+r.v),v=x.raw(Math.max(x.lo,Math.min(x.hi,shown)));
+   /* el lado preferido se guarda respecto del pie: al cambiar el pie se conserva el lado */
+   if(r.f==="dominantFoot"&&val(r.f)!==v&&val("favouredSide")<2)set("favouredSide",val("favouredSide")^1);
+   set(r.f,v)}
+  const c=[...now].filter(([f,v])=>get(id,f)!==v).map(([f,v])=>[f,get(id,f),v]);if(c.length)out.push([id,c])}
+ return out}
+const batShow=(f,raw)=>{if(f==="favouredSide")return"ajustado";const x=batFind(f)?.[2];return!x?raw:x.list?x.list[raw]??raw:x.show(raw)};
+const batLabel=f=>batFind(f)?.[1]??(f==="favouredSide"?"Lado preferido":f);
+/* ----- deshacer: se guardan solo los bytes cambiados ----- */
+function batDo(label,fn,buf=of){const before=buf.slice();bulk=true;try{fn()}finally{bulk=false}
+ const d=[];for(let i=0;i<buf.length;i++)if(before[i]!==buf[i])d.push(i,before[i],buf[i]);
+ if(d.length){bat.undo.push({buf,label,d});if(bat.undo.length>10)bat.undo.shift()}
+ bat.msg=d.length?label+". Falta guardar.":"No había nada para cambiar."}
+const batUndoable=()=>{bat.undo=bat.undo.filter(u=>u.buf===S.db?.w||u.buf===S.of?.w);return bat.undo.at(-1)};
+function batUndo(){const u=batUndoable();if(!u)return;bat.undo.pop();
+ for(let i=0;i<u.d.length;i+=3)if(u.buf[u.d[i]]===u.d[i+2])u.buf[u.d[i]]=u.d[i+1];
+ if(S.of&&u.buf===S.of.w)S.of.dirty=true;bat.msg="Deshecho: "+u.label+"."}
+const batRefresh=()=>{status();const sc=$("view").scrollTop;render();$("view").scrollTop=sc};
+/* ----- pantalla ----- */
+function batRule(r,i){const cat=batCat(),x=batFind(r.f)?.[2];
+ let h=`<div class="brule"><select data-r="${i}" data-k="f" aria-label="Campo">${Object.entries(cat).map(([g,l])=>`<optgroup label="${esc(g)}">${l.map(([n,t])=>`<option value="${n}"${n===r.f?" selected":""}>${esc(t)}</option>`).join("")}</optgroup>`).join("")}</select>`;
+ if(r.f==="*auto")h+=`<button data-bat="names">${bat.names?"Cambiar archivo":"Elegir archivo de nombres"}</button><span class="note">${bat.names?esc(bat.namesFile)+": "+bat.names.size+" nombres":"sin archivo"}</span><label><input type="checkbox" id="batOnlyNew"${bat.onlyNew?" checked":""}> solo a los que no tienen relato</label>`;
+ else{h+=x.list?`<span>poner</span><select data-r="${i}" data-k="v" aria-label="Valor">${x.list.map((t,k)=>`<option value="${k}"${k===+r.v?" selected":""}>${esc(t)}</option>`).join("")}</select>`
+   :`<select data-r="${i}" data-k="op" aria-label="Operación">${[["set","poner"],["add","sumar"],["sub","restar"]].map(([v,t])=>`<option value="${v}"${v===r.op?" selected":""}>${t}</option>`).join("")}</select><input type="number" data-r="${i}" data-k="v" value="${r.v}" aria-label="Valor"><span class="note">${r.op==="set"?x.lo+" a "+x.hi:"tope "+(r.op==="add"?x.hi:x.lo)}</span>`}
+ return h+`<button data-bat="del" data-i="${i}" title="Quitar este cambio" aria-label="Quitar este cambio">✕</button></div>`}
+function batPreview(){if(!bat.rules.length)return`<p class="note">Añade un cambio para ver qué pasaría.</p>`;
+ const n=batIds().length,plan=batPlan(),rows=plan.slice(0,12).map(([id,c])=>`<tr><td>${id}</td><td>${esc(pName(id))}</td><td>${c.slice(0,6).map(([f,a,b])=>`${esc(batLabel(f))}: ${esc(batShow(f,a))} → <b>${esc(batShow(f,b))}</b>`).join(" · ")}${c.length>6?` · y ${c.length-6} más`:""}</td></tr>`).join("");
+ return`<p>Coinciden <b>${n}</b> jugadores; cambian <b id="batCount">${plan.length}</b>.</p>${rows?`<table><tr><th>ID</th><th>Jugador</th><th>Cambios</th></tr>${rows}</table>`:""}${plan.length>12?`<p class="note">Se muestran los primeros 12.</p>`:""}
+  <p><button data-bat="apply"${plan.length?"":" disabled"}>Aplicar a ${plan.length} jugadores</button></p>`}
+function batPlayers(){const f=bat.f,o=(v,n,cur)=>`<option value="${v}"${String(v)===cur?" selected":""}>${esc(n)}</option>`,sel=(k,label,opts)=>`<label class="f"><span>${label}</span><select data-flt="${k}">${opts}</select></label>`;
+ return`<h3>1. A quiénes</h3><div class="card"><div class="grid">`
+  +sel("team","Equipo o grupo",batScopeOptions(f.team,"Todos los jugadores"))
+  +sel("nat","Nacionalidad",o("","Cualquiera",f.nat)+D.NATS.map((n,i)=>o(i,n,f.nat)).join(""))
+  +sel("pos","Posición registrada",o("","Cualquiera",f.pos)+REGN.map((n,i)=>i===1?"":o(i,n,f.pos)).join(""))
+  +["amin","amax"].map(k=>`<label class="f"><span>Edad ${k==="amin"?"desde":"hasta"}</span><input type="number" data-flt="${k}" value="${f[k]}" min="15" max="50"></label>`).join("")
+  +`</div></div><h3>2. Qué cambiar</h3><div class="card">${bat.rules.map(batRule).join("")}
+  <p><button data-bat="add">+ Añadir cambio</button> <button data-bat="mute">Quitar el relato</button> <button data-bat="head">Cabeza en 0</button></p></div>
+  <h3>3. Vista previa</h3><div class="card" id="batPrev">${batPreview()}</div>`}
+function batTeamsSec(){const o=(t,cur)=>`<option value="${t}"${t===cur?" selected":""}>${esc(teamName(t))}</option>`,pick=(k,label)=>`<label class="f"><span>${label}</span><select data-bt="${k}">${batTeams().map(t=>o(t,bat[k])).join("")}</select></label>`;
+ return`<h3>Copiar kits</h3><div class="card"><div class="grid">${pick("src","Kit de origen")}<label class="f"><span>Destino</span><select data-bt="dst">${batScopeOptions(bat.dst,"Todos los equipos")}</select></label></div>
+  <p>${KITN.map((n,k)=>`<label><input type="checkbox" data-bk="${k}"${bat.kits[k]?" checked":""}> ${n}</label>`).join(" ")}</p>
+  <p><button data-bat="kitcopy">Copiar al destino</button> <button data-bat="unlic">Quitar la licencia a los kits del destino</button></p></div>
+  <h3>Intercambiar dos equipos</h3><div class="card"><div class="grid">${pick("a","Equipo A")}${pick("b","Equipo B")}</div><p><label><input type="checkbox" id="batSwapKits"${bat.swapKits?" checked":""}> también los kits</label></p>
+  <p><button data-bat="swap">Intercambiar plantilla, dorsales y formación</button></p><p class="note">Dos selecciones o dos clubes. Los nombres no se mueven; para cambiar un club de liga usa la pestaña Ligas.</p></div>
+  <h3>Archivos .bin de un equipo</h3><div class="card"><div class="grid">${pick("file","Equipo")}</div>
+  <p><button data-bat="kitout">Exportar kits</button> <button data-bat="kitin">Importar kits</button> <button data-bat="formout">Exportar formación</button> <button data-bat="formin">Importar formación</button></p>
+  <p class="note">Mismo formato que usa el PES6 OF Team Editor.</p></div>`}
+function batOF(){if(!S.of)return`<div class="card"><p class="note">Abre el Option File para usar estas opciones.</p></div>`;const c=u32(S.of.w,5188);
+ return`<h3>Copas</h3><div class="card"><p>Copas ganadas: <b>${c===0?"ninguna":c===0xFFFFFFFF?"todas":"algunas"}</b></p><p><button data-bat="cupon">Desbloquear todas</button> <button data-bat="cupoff">Bloquear todas</button></p></div>
+  <h3>Reparación</h3><div class="card"><p><button data-bat="p0">Reparar el jugador 0</button> <span class="note">Reescribe el registro vacío del principio de la tabla.</span></p></div>`}
+function vBatch(){const u=batUndoable(),secs={players:"Jugadores",teams:"Equipos y kits",of:"Option File"};
+ return`<h2>Cambios por lotes</h2><p class="note">Se aplican a lo que estás viendo: <b>${view==="of"?"Option File":"base de datos (0_text)"}</b>. Nada se escribe en disco hasta que pulses Guardar.</p>
+  <div class="ptabs">${Object.entries(secs).map(([k,v])=>`<button data-bat="sec" data-i="${k}" class="${bat.sec===k?"on":""}">${v}</button>`).join("")}</div>
+  <p class="bbar"><button data-bat="undo"${u?"":" disabled"}>Deshacer</button> <span>${esc(bat.msg||(u?"Último cambio: "+u.label:""))}</span></p>`
+  +(bat.sec==="players"?batPlayers():bat.sec==="teams"?batTeamsSec():batOF())}
+const PLAYER0="00".repeat(48)+"cdcd000000c0"+"32".repeat(11)+"b2"+"32".repeat(14)+"9b1b000000080100"+"1b463873c9080c00"+"3e0000000f000000"+"008977578b080000"+"6904007073dbb661"+"61c3866d";
+function batPickFile(cb){const i=document.createElement("input");i.type="file";i.onchange=async()=>{const f=i.files[0];if(!f)return;try{cb(new Uint8Array(await f.arrayBuffer()),f.name);batRefresh()}catch(e){alert(e.message)}};i.click()}
+$("view").addEventListener("change",e=>{const t=e.target,d=t.dataset;if(tab!=="batch")return;
+ if(d.flt)bat.f[d.flt]=t.value;
+ else if(d.r!==undefined){const r=bat.rules[+d.r];if(d.k==="f"){r.f=t.value;const x=batFind(r.f)?.[2];r.op="set";r.v=!x?0:x.list?0:Math.max(x.lo,Math.min(x.hi,0))}else r[d.k]=d.k==="v"?(t.value===""?NaN:+t.value):t.value}
+ else if(d.bt){bat[d.bt]=d.bt==="dst"?t.value:+t.value;return}
+ else if(d.bk!==undefined){bat.kits[+d.bk]=t.checked;return}
+ else if(t.id==="batSwapKits"){bat.swapKits=t.checked;return}
+ else if(t.id==="batOnlyNew")bat.onlyNew=t.checked;
+ else return;
+ bat.msg="";batRefresh()});
+$("view").addEventListener("click",e=>{const k=e.target.dataset.bat,i=e.target.dataset.i;if(!k)return;
+ if(k==="sec"){bat.sec=i;bat.msg=""}
+ else if(k==="undo")batUndo();
+ else if(k==="add")bat.rules.push({f:"attack",op:"add",v:1});
+ else if(k==="del")bat.rules.splice(+i,1);
+ else if(k==="mute")bat.rules=[{f:"callnameId",op:"set",v:SIN_RELATO}];
+ else if(k==="head")bat.rules=[{f:"headHeight",op:"set",v:0},{f:"headWidth",op:"set",v:0}];
+ else if(k==="names")return batPickFile((b,name)=>{bat.names=readCallnames(b);bat.namesFile=name});
+ else if(k==="apply"){const plan=batPlan();if(!confirm(`¿Cambiar ${plan.length} jugadores?`))return;batDo(`Cambiados ${plan.length} jugadores`,()=>{for(const[id,c]of plan)for(const[f,,v]of c)put(id,f,v)})}
+ else if(k==="kitcopy"){const o=kitBase(bat.src),ks=[0,1,2,3].filter(x=>bat.kits[x]),dst=batScope(bat.dst).filter(t=>t<204&&t!==bat.src);
+  if(!ks.length)return alert("Marca al menos un kit.");if(ks.some(x=>of[o+62*x+58]===1))return alert("No sirve con un kit licenciado: elige otro equipo o desmarca ese kit.");
+  if(!confirm(`Copiar ${ks.map(x=>KITN[x]).join(", ")} de ${teamName(bat.src)} a ${dst.length} equipos?`))return;
+  const src=of.slice(o,o+352);batDo(`Kit de ${teamName(bat.src)} copiado a ${dst.length} equipos`,()=>{for(const t of dst){const at=kitBase(t);if(ks.length===4)of.set(src,at);else for(const x of ks)of.set(src.subarray(62*x,62*x+62),at+62*x)}touch()})}
+ else if(k==="unlic"){const dst=batScope(bat.dst).filter(t=>t<204);if(!confirm(`¿Quitar la licencia a los kits de ${dst.length} equipos?`))return;
+  batDo(`Kits sin licencia en ${dst.length} equipos`,()=>{for(const t of dst)for(let x=0;x<4;x++)of[kitBase(t)+62*x+58]=0;touch()})}
+ else if(k==="swap"){const{a,b}=bat;if(a===b)return alert("Elige dos equipos distintos.");if((a<64)!==(b<64))return alert("No se puede intercambiar una selección con un club.");
+  if(!confirm(`¿Intercambiar ${teamName(a)} y ${teamName(b)}?`))return;const n=squadInfo(a).n,sw=(x,y,len)=>{const t=of.slice(x,x+len);of.copyWithin(x,y,y+len);of.set(t,y)};
+  batDo(`Intercambiados ${teamName(a)} y ${teamName(b)}`,()=>{sw(squadInfo(a).ids,squadInfo(b).ids,2*n);sw(squadInfo(a).num,squadInfo(b).num,n);sw(recOf(a),recOf(b),364);if(bat.swapKits)sw(kitBase(a),kitBase(b),a<64?352:544);touch()})}
+ else if(k==="kitout"||k==="formout"){const t=bat.file,kit=k==="kitout",o=kit?kitBase(t):recOf(t)+5,len=kit?(t<64?352:544):361;
+  return download(of.slice(o,o+len),(kit?"Kit - ":"Formacion - ")+teamName(t).replace(/[\\/:*?"<>|]/g,"_")+".bin")}
+ else if(k==="kitin"||k==="formin"){const t=bat.file,kit=k==="kitin",o=kit?kitBase(t):recOf(t)+5,len=kit?(t<64?352:544):361;
+  return batPickFile(b=>{if(b.length!==len)throw new Error(`El archivo mide ${b.length} bytes y para ${teamName(t)} debe medir ${len}.`);
+   batDo(`${kit?"Kits":"Formación"} de ${teamName(t)} importados`,()=>{of.set(b,o);touch()})})}
+ else if(k==="cupon"||k==="cupoff")batDo(k==="cupon"?"Copas desbloqueadas":"Copas bloqueadas",()=>{w32(S.of.w,5188,k==="cupon"?0xFFFFFFFF:0);S.of.dirty=true},S.of.w);
+ else if(k==="p0"){if(!confirm("¿Reescribir el registro del jugador 0 del Option File?"))return;
+  batDo("Jugador 0 reparado",()=>{S.of.w.set(PLAYER0.match(/../g).map(x=>parseInt(x,16)),37116);S.of.dirty=true},S.of.w)}
+ batRefresh()});
+
 /* ---------- general ---------- */
-const TABS={players:"Jugadores",teams:"Equipos y formaciones",kits:"Kits",stad:"Estadios",league:"Ligas",off:"Árbitros y presidentes",diff:"Diferencias",imp:"Importar OF",csv:"CSV",afs:"0_text.afs"};
+const TABS={players:"Jugadores",teams:"Equipos y formaciones",kits:"Kits",stad:"Estadios",league:"Ligas",off:"Árbitros y presidentes",diff:"Diferencias",imp:"Importar OF",batch:"Por lotes",csv:"CSV",afs:"0_text.afs"};
 const tabs=()=>Object.entries(TABS).filter(([k])=>!((k==="diff"||k==="imp")&&!(S.of&&S.db)));
 $("tabs").onclick=e=>{const k=e.target.dataset.t;if(k){tab=k;render(true)}};
 $("filter").onchange=()=>fillList();$("search").oninput=()=>fillList();
@@ -1622,13 +1865,14 @@ function render(newTab){
  if(of&&!tabs().some(([k])=>k===tab))tab="players";
  $("tabs").innerHTML=tabs().map(([k,v])=>`<button data-t="${k}" class="${k===tab?"on":""}">${v}</button>`).join("");
  binds=[];const aside=document.querySelector("aside");
- if(!of){aside.hidden=true;$("view").innerHTML=`<div id="welcome"><h2>Abre tu pes6.exe</h2><p>Desde la carpeta del juego. Con el exe se carga también <b>dat\\0_text.afs</b> (la base de datos).</p><p><button id="wExe">Abrir pes6.exe</button></p><p class="note">El Option File es opcional: se carga después con su botón.</p>${server?"":'<p class="warn">Abre el editor con PESTeamEditor-run.bat: sin él no se puede leer el 0_text.afs.</p>'}${exe?"<p>exe cargado, falta la base de datos: usa «Abrir 0_text.afs».</p>":""}</div>`;return}
+ if(!of){aside.hidden=true;const P=PLATS[plat],sw=(v,t)=>`<button type="button" data-plat="${v}" class="${plat===v?"on":""}" aria-pressed="${plat===v}">${t}</button>`;
+  $("view").innerHTML=`<div id="welcome"><div class="sub">${sw("pc","PC")}${sw("ps2","PlayStation 2")}</div><h2>Abre tu ${isPS2()?"SLES_543.62":"pes6.exe"}</h2><p>${isPS2()?"Con los archivos del juego extraídos. Con el SLES se cargan también <b>0_TEXT.AFS</b> (la base de datos) y <b>OVER.AFS</b> (presidentes) de la misma carpeta.":"Desde la carpeta del juego. Con el exe se carga también <b>dat\\0_text.afs</b> (la base de datos)."}</p><p><button id="wExe">Abrir ${P.name}</button></p><p class="note">El Option File es opcional: se carga después con su botón${isPS2()?" (.psu o .xps)":""}.</p>${server?"":'<p class="warn">Abre el editor con PESTeamEditor-run.bat: sin él no se puede leer el 0_text.afs.</p>'}${exe?"<p>"+P.short+" cargado, falta la base de datos: usa «Abrir 0_text.afs».</p>":""}</div>`;return}
  const needList=tab==="players"||tab==="teams"||tab==="kits";aside.hidden=!needList;
  $("filter").hidden=tab!=="players";
  if(needList){const f=$("filter").value;if(tab==="players"){$("filter").innerHTML=`<option value="">Todos los jugadores</option>`+[...teamList(),...hidList().filter(hidSquad)].map(t=>`<option value="${t}">${esc(teamName(t))}</option>`).join("");$("filter").value=f}
   if(newTab)$("search").value="";fillList()}
- $("view").innerHTML=tab==="players"?vPlayer(sel.players):tab==="teams"?vTeam(sel.teams):tab==="kits"?vKits(sel.kits):tab==="stad"?vStad():tab==="league"?vLeague():tab==="diff"?vDiff():tab==="imp"?vImpOF():tab==="csv"?vCsv():tab==="off"?vOff():vAfs();drawKits();drawFace()}
-$("view").addEventListener("click",e=>{if(e.target.id==="wExe")openFile("exe")});
+ $("view").innerHTML=tab==="players"?vPlayer(sel.players):tab==="teams"?vTeam(sel.teams):tab==="kits"?vKits(sel.kits):tab==="stad"?vStad():tab==="league"?vLeague():tab==="diff"?vDiff():tab==="imp"?vImpOF():tab==="batch"?vBatch():tab==="csv"?vCsv():tab==="off"?vOff():vAfs();drawKits();drawKicons();drawFace()}
+$("view").addEventListener("click",e=>{if(e.target.id==="wExe")openFile("exe");const v=e.target.dataset.plat;if(v&&setPlat(v)){status();render()}});
 /* ---------- CSV ----------
    El de jugadores usa las columnas y valores de PES5_WE9_LE_OF_Team_Editor (moth1995).
    PES6 guarda algunos campos en otros bits, por eso se convierte campo por campo. */
@@ -1816,7 +2060,7 @@ function csvTables(){
 
  const exeStad=(h,get,set)=>col(h,k=>exe?get(k.i):"",(k,v)=>{if(!exe)throw new Error("abre el pes6.exe");set(k.i,v);exeDirty=true;status()});
  T.stadiums={name:"Estadios",keys:[...Array(36).keys()].map(i=>({i})),find:v=>({i:int(v("ESTADIO"),0,35)}),
-  cols:[col("ESTADIO",k=>k.i),{alt:"NOMBRE EXE",...(isDb?exeStad("NOMBRE",i=>cstr(exe,E.stadNames+61*i,61),(i,v)=>{setFixed(exe,E.stadNames+61*i,61,v);dbNames()})
+  cols:[col("ESTADIO",k=>k.i),{alt:"NOMBRE EXE",...(isDb?exeStad("NOMBRE",i=>stadName(i),(i,v)=>{if(!overBuf())throw new Error("abre el OVER.AFS");setStadName(i,v);dbNames()})
     :col("NOMBRE",k=>cstr(of,O.stad+61*k.i,61),(k,v)=>{setFixed(of,O.stad+61*k.i,61,v);of[O.stad+61*36+k.i]=1;touch()}))},
    exeStad("CAPACIDAD",i=>stadRec(i)<0?"":u32(exe,stadRec(i)+8),(i,v)=>w32(exe,stadRec(i)+8,int(v,0,999999))),
    exeStad("ANIO",i=>stadRec(i)<0?"":u16(exe,stadRec(i)+12),(i,v)=>w16(exe,stadRec(i)+12,int(v,0,9999))),
@@ -1916,6 +2160,7 @@ $("view").addEventListener("click",e=>{const id=e.target.id;
  if(id==="csvOut")try{doExport()}catch(x){alert(x.message)}
  else if(id==="csvEvery"){csvTypes=new Set(Object.keys(csvKinds()));render()}else if(id==="csvNone"){csvTypes=new Set();render()}
  else if(id==="expPlayer")exportOne("player",sel.players);else if(id==="expTeam")exportOne("team",sel.teams)});
+setPlat(plat);
 window.__api={smoothest,face:()=>faceData,squad:t=>({ids:squadOrder(t).map(s=>slotId(t,s)),num:squadOrder(t).map(s=>of[squadInfo(t).num+s]),k:canon(of,t).k.join()}),buildHead,drawHead,specFrom,morphs,offTxt,offFiles,offImport,faceFiles,offOk,afsEntry,csvFiles,importCsv,readCsv,zipStore,csvTables,exportPlayers,exportTable,importPlayers,importTable,csvText,csvParse,hairParts,hairId,playerCols,parseBody,draw3d,renderKit,readTextures,licInfo,load,encodeOF,decodeOF,openAfs,saveAfs,parseBin,buildBin,afs:()=>afs,state:()=>({of,exe,view,S}),diffList,saveBoth};
 status();render();startServer();
 </script>

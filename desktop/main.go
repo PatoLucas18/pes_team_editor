@@ -121,8 +121,24 @@ func findOption(game, name string) string {
 	return ""
 }
 
+// findPS2 busca un archivo del juego junto al SLES o en su carpeta dat.
+func findPS2(exeFile, name string) string {
+	dir := filepath.Dir(exeFile)
+	for _, p := range []string{filepath.Join(dir, name), filepath.Join(dir, "dat", name)} {
+		if exists(p) {
+			return p
+		}
+	}
+	return ""
+}
+
+func isELF(b []byte) bool { return len(b) > 4 && string(b[:4]) == "\x7fELF" }
+
 func findRelated(exeFile string) (afs, of string) {
 	b, _ := os.ReadFile(exeFile)
+	if isELF(b) {
+		return findPS2(exeFile, "0_TEXT.AFS"), ""
+	}
 	game := exeName(b, 0x77DCD0, "Pro Evolution Soccer 6")
 	afsName := exeName(b, 0x77E18C, "0_text.afs")
 	if !strings.HasSuffix(strings.ToLower(afsName), ".afs") {
@@ -216,7 +232,11 @@ func handler(addr string) http.Handler {
 			return
 		}
 		kind := r.URL.Query().Get("kind")
-		chosen := pickFile(kind)
+		dlgKind := kind
+		if kind == "exe" && r.URL.Query().Get("plat") == "ps2" {
+			dlgKind = "sles"
+		}
+		chosen := pickFile(dlgKind)
 		if chosen == "" {
 			w.WriteHeader(http.StatusNoContent)
 			return
@@ -226,6 +246,12 @@ func handler(addr string) http.Handler {
 		if kind == "exe" {
 			afs, of := findRelated(chosen)
 			addRelated(out, afs, of)
+			if b, _ := os.ReadFile(chosen); isELF(b) {
+				if p := findPS2(chosen, "OVER.AFS"); p != "" {
+					allow(p)
+					out["over"] = p
+				}
+			}
 		}
 		sendJSON(w, out)
 	})

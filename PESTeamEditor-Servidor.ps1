@@ -101,6 +101,14 @@ function Pick-File($kind) {
         $dlg.Title = 'Abrir 0_text.afs'
         $dlg.Filter = 'AFS (*.afs)|*.afs'
         $start = Join-Path (Split-Path -Parent $ScriptDir) 'dat'
+    } elseif ($kind -eq 'sles') {
+        $dlg.Title = 'Abrir SLES de PES6 (PlayStation 2)'
+        $dlg.Filter = 'PlayStation 2 (SLES*;SLUS*;SLPM*)|SLES*;SLUS*;SLPM*|Todos los archivos (*.*)|*.*'
+        $start = ''
+    } elseif ($kind -eq 'over') {
+        $dlg.Title = 'Abrir OVER.AFS'
+        $dlg.Filter = 'AFS (*.afs)|*.afs'
+        $start = ''
     } elseif ($kind -eq 'exe') {
         $dlg.Title = 'Abrir pes6.exe'
         $dlg.Filter = 'Ejecutable (*.exe)|*.exe'
@@ -149,6 +157,18 @@ function Find-Option($game, $ofName) {
 # a partir del pes6.exe: el AFS esta en su carpeta dat y el Option File en Documentos
 function Find-Related($exeFile) {
     $bytes = [IO.File]::ReadAllBytes($exeFile)
+    if ($bytes.Length -gt 4 -and $bytes[0] -eq 0x7F -and $bytes[1] -eq 0x45) {
+        # PlayStation 2: los AFS estan junto al SLES o en su carpeta dat
+        $here = Split-Path -Parent $exeFile
+        $found = @{ afs = ''; over = ''; of = '' }
+        foreach ($pair in @(@('afs', '0_TEXT.AFS'), @('over', 'OVER.AFS'))) {
+            foreach ($dir in @($here, (Join-Path $here 'dat'))) {
+                $file = Join-Path $dir $pair[1]
+                if (-not $found[$pair[0]] -and [IO.File]::Exists($file)) { $found[$pair[0]] = $file }
+            }
+        }
+        return $found
+    }
     $game = Get-ExeName $bytes 0x77DCD0 'Pro Evolution Soccer 6'
     $afsName = Get-ExeName $bytes 0x77E18C '0_text.afs'
     if (-not $afsName.ToLower().EndsWith('.afs')) { $afsName = '0_text.afs' }
@@ -161,7 +181,7 @@ function Find-Related($exeFile) {
 # autoriza y devuelve las rutas que existen
 function Get-RelatedJson($found) {
     $out = @()
-    foreach ($key in 'of', 'afs') {
+    foreach ($key in 'of', 'afs', 'over') {
         $file = $found[$key]
         if ($file -and [IO.File]::Exists($file)) { Add-Allowed $file; $out += ('"' + $key + '":' + (Json-Str $file)) }
     }
@@ -198,7 +218,9 @@ while ($listener.IsListening) {
                 Send-Text $res 405 'metodo no permitido'
             } else {
                 $pickKind = Get-Param $req.Url 'kind'
-                $chosen = Pick-File $pickKind
+                $dlgKind = $pickKind
+                if ($pickKind -eq 'exe' -and (Get-Param $req.Url 'plat') -eq 'ps2') { $dlgKind = 'sles' }
+                $chosen = Pick-File $dlgKind
                 if ($chosen) {
                     Add-Allowed $chosen
                     $items = @('"path":' + (Json-Str $chosen))
