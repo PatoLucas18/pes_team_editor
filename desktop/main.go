@@ -236,6 +236,9 @@ func handler(addr string) http.Handler {
 		if kind == "exe" && r.URL.Query().Get("plat") == "ps2" {
 			dlgKind = "sles"
 		}
+		if kind == "of" && r.URL.Query().Get("plat") == "ps2" {
+			dlgKind = "of2"
+		}
 		chosen := pickFile(dlgKind)
 		if chosen == "" {
 			w.WriteHeader(http.StatusNoContent)

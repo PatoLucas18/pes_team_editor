@@ -424,7 +424,7 @@ async function startServer(){
   const a=await(await fetch("/api/auto")).json();foundOF=a.of||null;if(a.exe)await readServer("exe",a.exe);if(a.afs)await openAfs(a.afs);status()}catch(e){alert(e.message)}}
 async function openFile(kind){
  if((kind==="afs"||kind==="over")&&!server)return alert("Para editar 0_text.afs abre el editor con PESTeamEditor-run.bat.");
- if(server&&kind==="of"&&!S.of&&foundOF){try{await readServer("of",foundOF)}catch(e){alert(e.message);foundOF=null}return}
+ if(server&&kind==="of"&&!S.of&&pcOF()){try{await readServer("of",foundOF)}catch(e){alert(e.message);foundOF=null}return}
  if(server){try{const r=await fetch("/api/pick?kind="+kind+"&plat="+plat,{method:"POST"});if(r.status===204)return;
    if(!r.ok)throw new Error(await r.text());const found=await r.json(),path=found.path;
    if(kind==="exe")await openGame(path,found);
@@ -444,7 +444,9 @@ async function openGame(path,found){
  status();if(missing.length)alert("No encontré "+missing.join(" ni ")+". Ábrelo desde el menú Archivo.")}
 async function load(kind,file,handle){
  try{const raw=new Uint8Array(await file.arrayBuffer());
-  if(kind==="of"){if(S.of?.dirty&&!confirm("Hay cambios sin guardar en el Option File. ¿Descartarlos?"))return;const dec=decodeOF(raw);S.of={w:dec,base:dec.slice(),dirty:false,wrap:dec.wrap,name:file.name||String(handle||"").split(/[\\/]/).pop()};ofOrig=raw;ofHandle=handle;backedUp.delete("of");setView(S.db?view:"of")}
+  if(kind==="of"){if(S.of?.dirty&&!confirm("Hay cambios sin guardar en el Option File. ¿Descartarlos?"))return;const dec=decodeOF(raw);
+   if(dec.wrap.xor===isPS2())throw new Error(isPS2()?"Ese Option File es de PC: con la versión PlayStation 2 abre el de PS2 (.psu, .xps o datos sueltos).":"Ese Option File es de PS2: cambia la versión a PlayStation 2 para abrirlo.");
+   S.of={w:dec,base:dec.slice(),dirty:false,wrap:dec.wrap,name:file.name||String(handle||"").split(/[\\/]/).pop()};ofOrig=raw;ofHandle=handle;backedUp.delete("of");setView(S.db?view:"of")}
   else{const elf=raw[0]===0x7f&&raw[1]===0x45&&raw[2]===0x4c&&raw[3]===0x46,kindPlat=elf?"ps2":raw[0]===77&&raw[1]===90?"pc":null,T=PLATS[kindPlat];
    const p=T&&raw.length>T.stadDat+720?u32(raw,T.teams)-T.base:0;
    if(!T||p<=0||p>=raw.length)throw new Error(elf?"Ese ejecutable de PS2 no es el SLES de PES6 (SLES_543.62 o SLES_542.03: las tablas no están donde se esperan).":"No parece el pes6.exe de PES6 (las tablas no están donde se esperan).");
@@ -468,11 +470,11 @@ async function save(kind){
 /* durante una importacion no se recalcula el estado en cada campo */
 let bulk=false;
 function status(msg){syncExe();if(bulk)return;$("sOF").disabled=!S.of;$("sEXE").disabled=!exe;$("sAFS").disabled=!afs;
- $("bOF").title=typeof ofHandle==="string"?ofHandle:foundOF||"";$("bEXE").title=typeof exeHandle==="string"?exeHandle:"";
+ $("bOF").title=typeof ofHandle==="string"?ofHandle:pcOF()||"";$("bEXE").title=typeof exeHandle==="string"?exeHandle:"";
  const both=!!(S.of&&S.db);$("vsel").hidden=!both;$("qOF").hidden=!(S.of&&S.db);$("vview").value=view;
  $("sAll").disabled=!(S.of||exe||afs);
  const chip=(name,on,dirty,path)=>`<span class="${on?"":"off"}" title="${esc(typeof path==="string"?path:"")}">${name} ${on?dirty?"● sin guardar":"✔":"—"}</span>`;
- $("files").innerHTML=chip(PLATS[plat].short,!!exe,exeDirty,exeHandle)+chip("0_text",!!afs,dbDirty(),afs?.path)+(over?chip("OVER",true,over.dirty,over.path):"")+chip(!S.of&&foundOF?"Option File (encontrado, sin cargar)":"Option File",!!S.of,S.of?.dirty,ofHandle||foundOF);
+ $("files").innerHTML=chip(PLATS[plat].short,!!exe,exeDirty,exeHandle)+chip("0_text",!!afs,dbDirty(),afs?.path)+(over?chip("OVER",true,over.dirty,over.path):"")+chip(!S.of&&pcOF()?"Option File (encontrado, sin cargar)":"Option File",!!S.of,S.of?.dirty,ofHandle||pcOF());
  $("status").textContent=msg||""}
 $("theme").value=theme.get();$("theme").onchange=e=>theme.set(e.target.value);
 $("bOF").onclick=()=>openFile("of");$("bEXE").onclick=()=>openFile("exe");$("sOF").onclick=()=>S.db?saveBoth():save("of");$("sEXE").onclick=()=>save("exe");
@@ -495,10 +497,14 @@ onbeforeunload=e=>{if(S.of?.dirty||exeDirty||over?.dirty||dbDirty())e.preventDef
 
 /* ---------- version del juego ---------- */
 function platLabels(){const P=PLATS[plat];$("plat").value=plat;$("bEXE").textContent="Abrir "+P.name;$("sEXE").textContent="Guardar "+P.short}
-/* cambiar de version cierra ejecutable y base de datos; el Option File sirve para las dos */
+/* el Option File que se busca solo (el de Documentos) es el de PC */
+const pcOF=()=>isPS2()?null:foundOF;
+/* cambiar de version cierra ejecutable, base de datos y el Option File de la otra version */
 function setPlat(v){
- if(v!==plat&&(exeDirty||over?.dirty||(afs&&(flushDB(),afsDirty())))&&!confirm("Hay cambios sin guardar que se van a perder. ¿Cambiar de versión igual?")){platLabels();return false}
- if(v!==plat){plat=v;exe=exeOrig=exeHandle=null;exeDirty=false;over=null;afs=null;S.db=null;exeMap=[];exfTeams=[];texCache.clear();refNames=null;setView("of")}
+ if(v!==plat&&(exeDirty||over?.dirty||S.of?.dirty||(afs&&(flushDB(),afsDirty())))&&!confirm("Hay cambios sin guardar que se van a perder. ¿Cambiar de versión igual?")){platLabels();return false}
+ if(v!==plat){plat=v;exe=exeOrig=exeHandle=null;exeDirty=false;over=null;afs=null;S.db=null;exeMap=[];exfTeams=[];texCache.clear();refNames=null;
+  if(S.of&&S.of.wrap.xor!==(v==="pc")){S.of=null;ofHandle=ofOrig=null;backedUp.delete("of")}
+  setView("of")}
  Object.assign(E,{teams:PLATS[v].teams,nats:PLATS[v].nats,chants:PLATS[v].chants,stadNames:PLATS[v].stadNames,stadDat:PLATS[v].stadDat,base:PLATS[v].base});REF.off=PLATS[v].ref;
  try{localStorage.setItem("plat",v)}catch(e){}
  platLabels();return true}

@@ -113,6 +113,10 @@ function Pick-File($kind) {
         $dlg.Title = 'Abrir pes6.exe'
         $dlg.Filter = 'Ejecutable (*.exe)|*.exe'
         $start = Split-Path -Parent $ScriptDir
+    } elseif ($kind -eq 'of2') {
+        $dlg.Title = 'Abrir Option File de PlayStation 2'
+        $dlg.Filter = 'Todos los archivos (*.*)|*.*|Partidas (*.psu;*.xps)|*.psu;*.xps'
+        $start = ''
     } else {
         $dlg.Title = 'Abrir Option File (KONAMI-WIN32PES6OPT)'
         $dlg.Filter = 'Todos los archivos (*.*)|*.*'
@@ -220,6 +224,7 @@ while ($listener.IsListening) {
                 $pickKind = Get-Param $req.Url 'kind'
                 $dlgKind = $pickKind
                 if ($pickKind -eq 'exe' -and (Get-Param $req.Url 'plat') -eq 'ps2') { $dlgKind = 'sles' }
+                if ($pickKind -eq 'of' -and (Get-Param $req.Url 'plat') -eq 'ps2') { $dlgKind = 'of2' }
                 $chosen = Pick-File $dlgKind
                 if ($chosen) {
                     Add-Allowed $chosen

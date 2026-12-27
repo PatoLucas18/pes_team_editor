@@ -88,6 +88,12 @@ func pickFile(kind string) string {
 		title, filter, start = "Abrir pes6.exe", "Ejecutable (*.exe)\x00*.exe\x00\x00", filepath.Dir(baseDir)
 	case "afs":
 		title, filter, start = "Abrir 0_text.afs", "AFS (*.afs)\x00*.afs\x00\x00", filepath.Join(filepath.Dir(baseDir), "dat")
+	case "sles":
+		title, filter = "Abrir SLES de PES6 (PlayStation 2)", "PlayStation 2 (SLES*;SLUS*;SLPM*)\x00SLES*;SLUS*;SLPM*\x00Todos los archivos (*.*)\x00*.*\x00\x00"
+	case "over":
+		title, filter = "Abrir OVER.AFS", "AFS (*.afs)\x00*.afs\x00\x00"
+	case "of2":
+		title = "Abrir Option File de PlayStation 2"
 	default:
 		if d := documentsDir(); d != "" {
 			start = filepath.Join(d, "KONAMI", "Pro Evolution Soccer 6", "save", "folder1")
