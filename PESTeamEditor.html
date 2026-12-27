@@ -126,13 +126,36 @@ th,td{border:1px solid #d8d8d8;padding:1px 6px}th{background:#f3f3f3;color:#000}
 canvas:fullscreen{background:#f0f0f0!important}
 /* las habilidades mantienen el fondo oscuro para que se lean los colores del juego */
 .abil input.a75,.abil input.a80,.abil input.a90,.abil input.a95{background:#2b2f36}
+#aboutDlg{max-width:640px;max-height:85vh;overflow:auto}
+#aboutDlg h3,#aboutDlg h4{margin:8px 0}
+#aboutDlg a{color:var(--ac)}
+#aboutDlg li{margin:3px 0}
 dialog{background:#f0f0f0;color:#000;border:1px solid #0078d7;border-radius:0;box-shadow:0 8px 30px #0006}
 #pickList{background:#fff;border:1px solid #7a7a7a}
 footer{display:flex;border-top:1px solid #c4c4c4;background:#f0f0f0;padding:2px 8px;white-space:nowrap;overflow:hidden}
 #status{margin:0}
+#files{display:flex;gap:14px;margin-right:18px;padding-right:18px;border-right:1px solid #c4c4c4}
+#files .off{opacity:.55}
+.menu{position:relative}
+.menu summary{list-style:none;cursor:pointer;padding:2px 10px;border:1px solid transparent;user-select:none}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary:hover,.menu summary:focus-visible,.menu[open] summary{background:#cce8ff;border-color:#99d1ff}
+.menu>div{position:absolute;left:0;top:100%;z-index:50;min-width:270px;display:flex;flex-direction:column;padding:3px;background:#f9f9f9;border:1px solid #a0a0a0;box-shadow:2px 3px 8px #0004}
+.menu>div button,.menu>div a{text-align:left;padding:4px 24px;margin:0;color:inherit;text-decoration:none;border:1px solid transparent}
+.menu>div button,.menu>div a{white-space:nowrap}
+.menu>div button:disabled{color:#838383;background:none}
+:root[data-theme=dark] .menu>div button:disabled{color:#777}
+.menu>div a:hover{background:#cce8ff;border-color:#99d1ff}
+.menu>div label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0;padding:4px 24px}
+.menu>div [hidden]{display:none}
+.menu hr{width:100%;margin:3px 0;border:0;border-top:1px solid #d0d0d0}
+header .ver{margin-left:auto}
 /* tema oscuro: mismos controles, otros colores */
 :root[data-theme=dark]{--bg:#202020;--pn:#202020;--ln:#454545;--tx:#eee;--mu:#c8c8c8;--ac:#4cc2ff;--wn:#f0b44c;color-scheme:dark}
 :root[data-theme=dark] header{background:#2b2b2b;border-color:#454545}
+:root[data-theme=dark] .menu>div{background:#2b2b2b;border-color:#5a5a5a}
+:root[data-theme=dark] .menu summary:hover,:root[data-theme=dark] .menu[open] summary,:root[data-theme=dark] .menu>div a:hover{background:#3d4a57;border-color:#4b6a88}
+:root[data-theme=dark] .menu hr,:root[data-theme=dark] #files{border-color:#454545}
 :root[data-theme=dark] header button:hover:not(:disabled),:root[data-theme=dark] header button:focus-visible{background:#3d4a57;border-color:#4b6a88}
 :root[data-theme=dark] button,:root[data-theme=dark] select,:root[data-theme=dark] input,:root[data-theme=dark] textarea{color:#eee;border-color:#6a6a6a}
 :root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea{background:#2d2d2d}
@@ -168,19 +191,52 @@ window.theme={get:()=>p,set:v=>{p=v;try{localStorage.setItem("theme",v)}catch(e)
 <body>
 <header>
 <b>PES Team Editor</b>
-<label>Versión <select id="plat"><option value="pc">PC</option><option value="ps2">PlayStation 2</option></select></label>
-<label id="vsel" hidden>Ver <select id="vview"><option value="db">Base de datos</option><option value="of">Option File</option></select></label><button id="bEXE">Abrir pes6.exe</button><button id="bAFS">Abrir 0_text.afs</button><button id="bOF">Abrir Option File (opcional)</button>
-
-
+<details class="menu"><summary>Archivo</summary><div>
+<button id="bEXE">Abrir pes6.exe</button>
+<button id="bAFS">Abrir 0_text.afs</button>
+<button id="bOF">Abrir Option File (opcional)</button>
+<button id="qOF" hidden>Quitar Option File</button>
+<hr>
+<button id="sAll" disabled >Guardar todo lo modificado (Ctrl+S)</button>
 <button id="sEXE" disabled>Guardar exe</button>
 <button id="sAFS" disabled>Guardar 0_text</button>
 <button id="sOF" disabled>Guardar Option File</button>
-<button id="qOF" hidden>Quitar OF</button><a href="FAQ.html" target="_blank" rel="noopener" style="color:inherit">Ayuda (FAQ)</a><label>Tema <select id="theme"><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
+</div></details>
+<details class="menu"><summary>Ver</summary><div>
+<label id="vsel" hidden>Datos de <select id="vview"><option value="db">Base de datos</option><option value="of">Option File</option></select></label>
+<label>Tema <select id="theme"><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
+</div></details>
+<details class="menu"><summary>Ayuda</summary><div>
+<a href="FAQ.html" target="_blank" rel="noopener">Preguntas frecuentes (FAQ)</a>
+<button id="bAbout">Acerca de PES Team Editor…</button>
+</div></details>
+<label class="ver">Versión <select id="plat"><option value="pc">PC</option><option value="ps2">PlayStation 2</option></select></label>
 </header>
 <nav id="tabs"></nav>
 <main><aside hidden><select id="filter"></select><input id="search" placeholder="Buscar…"><div id="list"></div></aside><section id="view"></section></main>
-<footer><span id="status"></span></footer>
+<footer><span id="files"></span><span id="status"></span></footer>
 <dialog id="syncDlg"><form method="dialog"><div id="syncText"></div><p><button value="all" id="syncAll"></button> <button value="mine">Solo pasar mis cambios</button> <button value="cancel">Cancelar</button></p></form></dialog>
+<dialog id="aboutDlg"><form method="dialog">
+<h3>PES Team Editor</h3>
+<p>Editor de Pro Evolution Soccer 6 para PC y PlayStation 2.<br>Copyright © 2026 Pato_Lucas18.</p>
+<p>Software libre bajo <b>GPL-3.0-or-later</b>, sin ninguna garantía.<br><a href="https://github.com/PatoLucas18/pes_team_editor" target="_blank" rel="noopener">Repositorio en GitHub</a> · <a href="https://foro.pesretro.net/thread-11364.html" target="_blank" rel="noopener">Tema en Foro PES Retro</a></p>
+<h4>Código y datos de terceros</h4>
+<ul>
+<li>PES Editor / PESFan Editor, © 2008-9 Compulsion: claves y cifrado del Option File, bloques, campos y tablas de nombres (GPL-3.0-or-later).</li>
+<li><a href="https://github.com/nodeca/pako" target="_blank" rel="noopener">pako</a> 2.1.0, © 2014-2017 Vitaly Puzrin y Andrei Tuputcyn; zlib © 1995-2013 Jean-loup Gailly y Mark Adler: compresión (MIT y Zlib).</li>
+<li><a href="https://github.com/moth1995/PES5_WE9_LE_KitDecrypt" target="_blank" rel="noopener">PES5_WE9_LE_KitDecrypt</a>, moth1995: descifrado de texturas de kits (MIT).</li>
+<li><a href="https://github.com/moth1995/PES5_WE9_LE_OF_Team_Editor" target="_blank" rel="noopener">PES5_WE9_LE_OF_Team_Editor</a>, © 2022 moth1995: columnas y valores del CSV de jugadores (MIT).</li>
+<li><a href="https://github.com/FVitor7/wepes3d" target="_blank" rel="noopener">wepes3d</a>, © 2026 Fábio Vitor: lectura de los modelos 3D de PS2 (MIT).</li>
+</ul>
+<h4>Información y referencias</h4>
+<ul>
+<li><a href="https://github.com/moth1995/PES5WE9LE-model-importer" target="_blank" rel="noopener">PES5WE9LE-model-importer</a>, moth1995: formato de modelos.</li>
+<li>pes_face_modifier.py, PES Indie Team / Suat CAGDAS: vértices de caras y peinados.</li>
+<li>Tutorial de edición hexadecimal de PES6, nghiaben (Evo-Web).</li>
+<li>Plantillas 010 Editor de Pato_Lucas18, hoja de salarios de PES6 y análisis de pes6.exe con Ghidra.</li>
+</ul>
+<p class="note">Pro Evolution Soccer es una marca de Konami. Este proyecto no está afiliado a Konami ni cuenta con su aprobación y no incluye archivos del juego. Las miniaturas del editor de kits son recortes de gráficos de PES6 (© Konami) y no están cubiertas por la GPL.</p>
+<p style="text-align:right"><button>Cerrar</button></p></form></dialog>
 <dialog id="pick"><input id="pickQ" placeholder="Nombre o ID" style="width:100%"><div id="pickList"></div><button onclick="pick.close()">Cancelar</button></dialog>
 <input type="file" id="fileIn" hidden>
 <script>/*! pako 2.1.0 https://github.com/nodeca/pako @license (MIT AND Zlib) */
@@ -194,7 +250,7 @@ const BSZ=[4844,1268,4730,22816,620000,93501,12320,147328,259364,21032];
 const OF_LEN=1191936;
 const O={players:37116,edited:14288,natNum:657956,clubNum:659635,natSq:664372,clubSq:667730,form:677202,clubs:751472,natKit:763804,clubKit:786332,stad:9544,league:11838};
 const E={teams:8008032,nats:8019208,chants:8056352,nchant:274,stadNames:8968376,stadDat:9778440,base:0x400000};
-/* PS2 (SLES_543.62): direcciones verificadas en Ghidra; RAM = offset + 0xFF800. Los nombres de estadios (dos copias),
+/* PS2 (SLES_543.62 y SLES_542.03, mismas posiciones): direcciones verificadas en Ghidra; RAM = offset + 0xFF800. Los nombres de estadios (dos copias),
    las ligas, la curva de salarios y los presidentes no estan en el SLES sino en OVER.AFS (posiciones dentro del AFS entero) */
 const PLATS={pc:{teams:8008032,nats:8019208,chants:8056352,stadNames:8968376,stadDat:9778440,base:0x400000,ref:0x7eb5c8,name:"pes6.exe",short:"exe"},
  ps2:{teams:3013536,nats:3020784,chants:3004160,stadNames:0,stadDat:2794592,base:0xff800,ref:2805744,name:"SLES",short:"SLES"}};
@@ -385,20 +441,20 @@ async function openGame(path,found){
  const keep=afsDirty()&&!confirm("Hay cambios sin guardar en 0_text. ¿Descartarlos?");
  if(!keep){if(found.afs)await openAfs(found.afs);else{afs=null;S.db=null;texCache.clear();setView("of");render()}}
  const missing=[!found.afs&&(isPS2()?"0_TEXT.AFS":"dat\\0_text.afs")].filter(Boolean);
- status();if(missing.length)alert("No encontré "+missing.join(" ni ")+". Ábrelo con su botón.")}
+ status();if(missing.length)alert("No encontré "+missing.join(" ni ")+". Ábrelo desde el menú Archivo.")}
 async function load(kind,file,handle){
  try{const raw=new Uint8Array(await file.arrayBuffer());
   if(kind==="of"){if(S.of?.dirty&&!confirm("Hay cambios sin guardar en el Option File. ¿Descartarlos?"))return;const dec=decodeOF(raw);S.of={w:dec,base:dec.slice(),dirty:false,wrap:dec.wrap,name:file.name||String(handle||"").split(/[\\/]/).pop()};ofOrig=raw;ofHandle=handle;backedUp.delete("of");setView(S.db?view:"of")}
   else{const elf=raw[0]===0x7f&&raw[1]===0x45&&raw[2]===0x4c&&raw[3]===0x46,kindPlat=elf?"ps2":raw[0]===77&&raw[1]===90?"pc":null,T=PLATS[kindPlat];
    const p=T&&raw.length>T.stadDat+720?u32(raw,T.teams)-T.base:0;
-   if(!T||p<=0||p>=raw.length)throw new Error(elf?"Ese ejecutable de PS2 no es el PES6 SLES_543.62 (las tablas no están donde se esperan).":"No parece el pes6.exe de PES6 (las tablas no están donde se esperan).");
+   if(!T||p<=0||p>=raw.length)throw new Error(elf?"Ese ejecutable de PS2 no es el SLES de PES6 (SLES_543.62 o SLES_542.03: las tablas no están donde se esperan).":"No parece el pes6.exe de PES6 (las tablas no están donde se esperan).");
    if(kindPlat!==plat&&!setPlat(kindPlat))return;
    exe=raw;exeOrig=raw.slice();exeHandle=handle;exeDirty=false;dbNames()}
   status();render()}catch(e){alert(e.message)}}
 function download(bytes,name){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bytes]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 const backedUp=new Set();
 async function save(kind){
- const isOF=kind==="of",name=isOF?S.of.name||"KONAMI-WIN32PES6OPT":isPS2()?"SLES_543.62":"pes6.exe",h=isOF?ofHandle:exeHandle;
+ const isOF=kind==="of",name=isOF?S.of.name||"KONAMI-WIN32PES6OPT":isPS2()?(typeof exeHandle==="string"?exeHandle.split(/[\\/]/).pop():exeHandle?.name||"SLES"):"pes6.exe",h=isOF?ofHandle:exeHandle;
  const out=isOF?encodeOF(S.of.w):exe;
  try{
   if(!isOF&&over?.dirty){await saveOver();if(!exeDirty){status("Guardado en "+over.path);return true}}
@@ -414,10 +470,25 @@ let bulk=false;
 function status(msg){syncExe();if(bulk)return;$("sOF").disabled=!S.of;$("sEXE").disabled=!exe;$("sAFS").disabled=!afs;
  $("bOF").title=typeof ofHandle==="string"?ofHandle:foundOF||"";$("bEXE").title=typeof exeHandle==="string"?exeHandle:"";
  const both=!!(S.of&&S.db);$("vsel").hidden=!both;$("qOF").hidden=!(S.of&&S.db);$("vview").value=view;
- $("status").textContent=msg||[S.of?"OF"+(S.of.dirty?" •":""):foundOF?"OF encontrado, sin cargar":"sin OF",exe?PLATS[plat].short+(exeDirty?" •":""):"sin "+PLATS[plat].short,...(over?["OVER"+(over.dirty?" •":"")]:[]),afs?"0_text"+(dbDirty()?" •":""):"sin 0_text"].join(" · ")}
+ $("sAll").disabled=!(S.of||exe||afs);
+ const chip=(name,on,dirty,path)=>`<span class="${on?"":"off"}" title="${esc(typeof path==="string"?path:"")}">${name} ${on?dirty?"● sin guardar":"✔":"—"}</span>`;
+ $("files").innerHTML=chip(PLATS[plat].short,!!exe,exeDirty,exeHandle)+chip("0_text",!!afs,dbDirty(),afs?.path)+(over?chip("OVER",true,over.dirty,over.path):"")+chip(!S.of&&foundOF?"Option File (encontrado, sin cargar)":"Option File",!!S.of,S.of?.dirty,ofHandle||foundOF);
+ $("status").textContent=msg||""}
 $("theme").value=theme.get();$("theme").onchange=e=>theme.set(e.target.value);
 $("bOF").onclick=()=>openFile("of");$("bEXE").onclick=()=>openFile("exe");$("sOF").onclick=()=>S.db?saveBoth():save("of");$("sEXE").onclick=()=>save("exe");
 $("bAFS").onclick=()=>openFile("afs");$("sAFS").onclick=()=>S.of?saveBoth():saveAfs();
+/* guarda todo lo que tenga cambios */
+async function saveAll(){syncExe();
+ if(S.of&&S.db){if(afsDirty()||S.of.dirty)await saveBoth()}
+ else{if(S.of?.dirty)await save("of");if(afs&&(flushDB(),afsDirty()))await saveAfs()}
+ if(exe&&(exeDirty||over?.dirty))await save("exe")}
+$("sAll").onclick=saveAll;
+$("bAbout").onclick=()=>$("aboutDlg").showModal();
+/* menus: uno abierto a la vez; se cierran al elegir, al pulsar fuera o con Escape */
+const closeMenus=but=>document.querySelectorAll("details.menu").forEach(m=>{if(m!==but)m.open=false});
+document.addEventListener("click",e=>{const m=e.target.closest("details.menu");closeMenus(e.target.closest("button,a")?null:m)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenus();
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();closeMenus();if(!$("sAll").disabled)saveAll()}});
 $("vview").onchange=e=>{setView(e.target.value);render()};
 $("qOF").onclick=()=>{if(S.of.dirty&&!confirm("Hay cambios sin guardar en el Option File. ¿Quitarlo igual?"))return;commit();S.of=null;setView("db");status();render()};
 onbeforeunload=e=>{if(S.of?.dirty||exeDirty||over?.dirty||dbDirty())e.preventDefault()};
@@ -1024,7 +1095,7 @@ $("view").addEventListener("click",async e=>{const b=e.target.closest("[data-kpi
  dlg.showModal();dlg.querySelector(".kpgrid .on")?.focus()});
 function vKits(t){let h=`<h2>Kits: ${esc(teamName(t))}</h2>`+otherNote("kit",t);
  const{b:kb,o:k0,done:touched}=kitAt(t),done=()=>{touched();drawKits();drawKicons()};
- if(!afs)h+=`<p class="note">Para ver las texturas abre el 0_text.afs (con PESTeamEditor-run.bat se carga solo).</p>`;if(afs)h+=`<p>Ver: `+[["2d","2D (textura)"],["3d","3D (modelo)"]].map(([v,n])=>`<label style="margin-right:14px"><input type="radio" name="kview" value="${v}"${k3d()===v?" checked":""}${v==="3d"&&isPS2()?' disabled title="Solo en PC por ahora"':""}> ${n}${v==="3d"&&isPS2()?" (solo PC)":""}</label>`).join("")+(k3d()==="3d"?`<label style="margin-right:14px">Piel: <select id="vskin">${[0,1,2,3].map(i=>`<option value="${i}"${i===skinTone?" selected":""}>Tono ${i+1}</option>`).join("")}</select></label><span class="note">`+CAM_HELP+`</span>`:"")+`</p>`;
+ if(!afs)h+=`<p class="note">Para ver las texturas abre el 0_text.afs (con PESTeamEditor-run.bat se carga solo).</p>`;if(afs)h+=`<p>Ver: `+[["2d","2D (textura)"],["3d","3D (modelo)"]].map(([v,n])=>`<label style="margin-right:14px"><input type="radio" name="kview" value="${v}"${k3d()===v?" checked":""}> ${n}</label>`).join("")+(k3d()==="3d"?`<label style="margin-right:14px">Piel: <select id="vskin">${[0,1,2,3].map(i=>`<option value="${i}"${i===skinTone?" selected":""}>Tono ${i+1}</option>`).join("")}</select></label><span class="note">`+CAM_HELP+`</span>`:"")+`</p>`;
  const KN=["Portero 1","Jugadores 1","Portero 2","Jugadores 2"];
  h+=`<div class="sub">`+KN.map((n,k)=>`<button type="button" data-ks="${k}"${k===kitSel?' class="on"':""}>${n}</button>`).join("")+`</div>`;
  KN.forEach((name,k)=>{const o=k0+62*k;h+=`<div class="kit kitrow" data-kc="${k}"${k===kitSel?"":" hidden"}>`;
@@ -1096,8 +1167,8 @@ const camMove=(c,r,u,d)=>{camWorld(c,r,u,d).forEach((v,i)=>c.t[i]+=v)};
 function camZoom(c,f,x,y,s){const z=Math.min(40,Math.max(.4,c.zoom*f)),k=1/(s*c.zoom)-1/(s*z);camMove(c,x*k,-y*k,0);c.zoom=z}
 /* la vista de un lienzo: su camara y que redibujar */
 function view3d(cv){
- if(isPS2())return null;
- if(cv.id==="faceCv")return faceData?{cam:faceCam,draw:()=>drawHead(cv,faceData.mesh),all:()=>drawHead(cv,faceData.mesh)}:null;
+ const head=isPS2()?ps2View:faceData;
+ if(cv.id==="faceCv")return head?{cam:faceCam,draw:()=>drawHead(cv,head.mesh),all:()=>drawHead(cv,head.mesh)}:null;
  if(!/^kv\d$/.test(cv.id)||k3d()!=="3d"||!kitImg[cv.id[2]]?.tris)return null;
  const one=v=>{const k=kitImg[v.id[2]];if(k?.tris)draw3d(v,k.tris,k)};
  return{cam:kitCam,draw:()=>one(cv),all:()=>{for(let k=0;k<4;k++){const v=$("kv"+k);if(v)one(v)}}}}
@@ -1144,8 +1215,7 @@ document.addEventListener("fullscreenchange",()=>{grips.clear();for(const cv of 
 /* ---------- vista 3D: el cuerpo del juego (0_text 1024) con la textura del kit ---------- */
 const BODY_ID=996,SKIN=[196,150,120],BOOTS=[34,34,38];
 let kitView="2d",bodyCache=null;const kitImg=[];
-/* en PS2 los modelos son de otro formato: sin vistas 3D hasta poder leerlos */
-const k3d=()=>isPS2()?"2d":kitView;
+const k3d=()=>kitView;
 try{kitView=localStorage.getItem("kitView")==="3d"?"3d":"2d"}catch(e){}
 function parseBody(m){if(u32(m,0)!==0x20040520)throw new Error("el modelo del cuerpo no se reconoce");
  const v=dv(m),end=u32(m,4),pT=u32(m,16),ix=u32(m,20),n=u32(m,pT),P=[];
@@ -1165,13 +1235,30 @@ function parseBody(m){if(u32(m,0)!==0x20040520)throw new Error("el modelo del cu
    pos+=2*ni;o+=12}
   else{if(op===4)piece=m[o+2];else if(op===2)slot=m[o+2];o+=4}}
  if(!tris.length)throw new Error("el modelo del cuerpo no tiene triángulos");return tris}
+/* cuerpo de PS2: cada paquete viene en las coordenadas de un hueso. El campo +16 de su registro (36 bytes) apunta a la
+   matriz: (valor - base de la parte, en +44) / 4 = posicion en la lista de huesos de la parte (+24, cantidad +28). Las matrices
+   (64 bytes, en el modelo desde +8, cantidad en +12) dejan el cuerpo de pie, en las unidades de PC. Grupo de textura como en PC */
+function parseBodyPs2(u){const n=u32(u,0),t=u32(u,4);let o=-1;for(let i=0;i<n&&o<0;i++)if(u32(u,u32(u,t+4*i))===0xffff0003)o=u32(u,t+4*i);
+ if(o<0)throw new Error("el modelo del cuerpo no se reconoce");
+ const v=dv(u),mats=o+u32(u,o+8),nm=u32(u,o+12),np=u32(u,o+32),tris=[];let c=o+u32(u,o+36);
+ for(let k=0;k<np&&c+64<u.length;k++){const size=u32(u,c);if(!size)break;const g=ps2Part(u,c,size),tex=u32(u,c+52),
+   bones=c+u32(u,c+24),nb=u32(u,c+28),base=u32(u,c+44),va=c+u32(u,c+8),kind=tex===1?"kit":tex===0||tex===5?"skin":tex===4?"boot":null;c+=size;
+  if(!g||!kind)continue;
+  const P=g.V.map((q,i)=>{const at=(u16(u,va+56+36*g.S[i]+16)-base)/4,b=at>=0&&at<nb?u16(u,bones+2*at):nm;if(b>=nm)return null;
+   const M=j=>v.getFloat32(mats+64*b+4*j,true),x=q[0]*PS2_K,y=q[1]*PS2_K,z=q[2]*PS2_K;
+   /* en PS2 el cuerpo mira hacia -Z: media vuelta para que quede de frente, como en PC */
+   return Float32Array.of(-(x*M(0)+y*M(4)+z*M(8)+M(12)),x*M(1)+y*M(5)+z*M(9)+M(13),-(x*M(2)+y*M(6)+z*M(10)+M(14)),g.UV[i][0]*PS2_UV,g.UV[i][1]*PS2_UV)});
+  for(const f of g.F){const p3=f.map(i=>P[i]);if(p3.some(q=>!q))continue;
+   const low=kind==="kit"&&p3.every(q=>q[1]<270);
+   if(kind==="kit"&&p3.every(q=>q[3]%1>.9&&q[4]%1>.52&&q[4]%1<.66))continue;tris.push({kind:low?"sock":kind,p:p3})}}
+ if(!tris.length)throw new Error("el modelo del cuerpo no tiene triángulos");return tris}
 /* como en el juego (tabla 0xD441F0): el byte "Modelo" del kit elige el archivo 996+modelo (0..191) */
 function bodyTris(model){if(model>191)return Promise.reject(new Error("Vista 3D: el modelo "+model+" no está entre 0 y 191"));
  if(bodyCache?.key!==afs.path)bodyCache={key:afs.path,map:new Map()};
  const map=bodyCache.map,id=BODY_ID+model;
  if(!map.has(id))map.set(id,(async()=>{const off=u32(afs.tab,8+8*id),len=u32(afs.tab,12+8*id);if(!len)throw new Error("está vacío");
   const raw=await range(afs.path,off,len),u=unz(raw.subarray(32,32+u32(raw,4)));
-  return parseBody(u.subarray(u32(u,8),u32(u,0)>1?u32(u,12):u.length))})().catch(e=>{map.delete(id);throw new Error("Vista 3D, archivo "+id+" (modelo "+model+"): "+e.message)}));
+  return isPS2()?parseBodyPs2(u):parseBody(u.subarray(u32(u,8),u32(u,0)>1?u32(u,12):u.length))})().catch(e=>{map.delete(id);throw new Error("Vista 3D, archivo "+id+" (modelo "+model+"): "+e.message)}));
  return map.get(id)}
 /* la piel puede venir entrelazada (0_text original) o lineal (reemplazos): se toma la que queda mas suave */
 function smoothest(idx,w,h,pal){if(w%16||h%16)return idx;const alt=unswizzle(idx,w,h),lum=new Int32Array(256);
@@ -1508,7 +1595,7 @@ function texIn(raw,found){let list;try{const u=inflated(raw);list=[u,...binParts
    const t=y.subarray(o),po=u16(t,18),w=u16(t,20),h=u16(t,22),px=u16(t,16),data=w&&h?px+(t[25]===0x14?w*h/2:w*h):0,img=data&&data<=t.length;
    if((id===1100||id===1200)?!img:!po)continue;
    found.set(id,t.slice(0,Math.min(t.length,Math.max(img?data:0,po?po+1024:0))))}}}
-/* entradas fijas del 0_text: pelo generico 5452/5446 y barba (con ojos y orejas) 5453. Solo si ahi no esta
+/* entradas fijas del 0_text: pelo generico 5452/5446, barba (con ojos y orejas) 5453 y paletas de piel de la cara 5454. Solo si ahi no esta
    la piel se recorre el archivo, una vez */
 let faceSay=null;
 const HAIRGEN=[5452,5446],BEARDFILE=5453,BEARDPALS=5447;
@@ -1518,7 +1605,7 @@ function commonTex(say){faceSay=say;return facePalP??=(async()=>{const found=new
   const has=l=>l.every(x=>found.has(x));
   const look=async id=>{if(id<0||id>=afs.count||len(id)>2e6||id===FACE_PARTS)return;const before=found.size;try{texIn(await afsEntry(id),found)}catch(e){}
    if(found.size>before&&!used.includes(id))used.push(id)};
-  for(const id of[...new Set([...HAIRGEN,BEARDFILE,BEARDPALS,5450,...from])])await look(id);
+  for(const id of[...new Set([...HAIRGEN,BEARDFILE,BEARDPALS,5450,5454,...from])])await look(id);
   for(const id of[...span(5440,5460),...span(FACE_TPL-60,FACE_TPL+60)]){if(has([...skin,1103,1201]))break;await look(id)}
   if(!has(skin))for(let id=0;id<afs.count&&!has(skin);id++){if(faceSay&&!(id%25))faceSay(`Buscando las texturas de piel en 0_text… (${id} de ${afs.count})`);if(len(id)>=1100&&len(id)<=600000)await look(id)}
   try{localStorage.setItem(key,JSON.stringify(used))}catch(e){}
@@ -1554,18 +1641,21 @@ function composeFace(parts){const W=64,H=128,idx=new Uint8Array(W*H);
  parts.forEach((t,k)=>{if(!t)return;const[x,y,w,h]=PART_RECT[k],mirror=x+w<33;
   for(let j=0;j<h&&j<t.h;j++)for(let i=0;i<w&&i<t.w;i++){const s=t.idx[j*t.w+i];if(!s)continue;const d=(y+j)*W;idx[d+x+i]=s;if(mirror)idx[d+W-1-x-i]=s}});
  return{w:W,h:H,idx}}
+/* textura de una cara por composicion: las seis piezas elegidas sobre la paleta de piel */
+async function composedSkin(sp,skin,found,notes){const t=sp.types.slice();t[2]=t[3]<5?2*t[2]:2*t[2]+1;
+ const bundle=await cached("parts",async()=>binParts(inflated(await afsEntry(FACE_PARTS))));
+ const tex=[];for(let k=0;k<6;k++){try{if(t[k]>=PART_MAX[k])throw new Error("tipo fuera de rango");const i=PART_BASE[skin][k]+4*t[k]-2940;
+   tex.push(texOf(binParts(inflated(bundle[i]))[0]))}catch(e){tex.push(null);notes.push(`${PART_NAME[k]}: ${e.message}`)}}
+ const face=composeFace(tex),pal=found.get(FACE_PAL+skin);
+ if(pal)face.pal=texPal(pal,false);else{face.flat=true;notes.push("no encontré la paleta de piel en 0_text: la cara se ve sin textura")}
+ return face}
 /* spec: {faceType,skin,faceId,hairId,types:[cejas,ojos,nariz,mejillas,boca,barbilla],shape:[15]} */
 async function buildHead(sp,say){const skin=sp.skin&3,notes=[],mesh=[];
  const{found,used}=await commonTex(say),beard=beardTex(found,sp,skin);
  if(sp.beard&&!beard)notes.push("no encontré la textura de barba en 0_text");
  if(sp.faceType===0){
   const tpl=await bin(FACE_TPL);if(tpl.length<3)throw new Error("el archivo "+FACE_TPL+" no es la cabeza base");
-  const t=sp.types.slice();t[2]=t[3]<5?2*t[2]:2*t[2]+1;
-  const bundle=await cached("parts",async()=>binParts(inflated(await afsEntry(FACE_PARTS))));
-  const tex=[];for(let k=0;k<6;k++){try{if(t[k]>=PART_MAX[k])throw new Error("tipo fuera de rango");const i=PART_BASE[skin][k]+4*t[k]-2940;
-     tex.push(texOf(binParts(inflated(bundle[i]))[0]))}catch(e){tex.push(null);notes.push(`${PART_NAME[k]}: ${e.message}`)}}
-  const face=composeFace(tex),pal=found.get(FACE_PAL+skin);face.beard=beard;
-  if(pal)face.pal=texPal(pal,false);else{face.flat=true;notes.push("no encontré la paleta de piel en 0_text: la cara se ve sin textura")}
+  const face=await composedSkin(sp,skin,found,notes);face.beard=beard;
   if(found.get(1200)&&found.get(1201))face.sheet={...sheet(found.get(1200),sheetPal(found,skin,sp.eye1,sp.eye)),cut:true};
   mesh.push(...meshOf(morphModel(parseHead(tpl[0]),tpl[2],sp.shape),face));
   notes.unshift(`Compuesta: ${FACE_TPL} + piezas ${FACE_PARTS}`)}
@@ -1581,6 +1671,92 @@ async function buildHead(sp,say){const skin=sp.skin&3,notes=[],mesh=[];
  if(used.length)notes.push("comunes: "+used.join(", "));
  mesh.sort((a,b)=>!!a.beard-!!b.beard);
  return{mesh,notes:notes.join(" · "),files:[...new Set([sp.faceType===0?FACE_TPL:(sp.faceType===1?FACE1:FACE2)[skin]+sp.faceId,hid,...used,...HAIRGEN,BEARDFILE,BEARDPALS])]}}
+/* ---------- modelos de PS2 (.bin suelto o archivo del 0_text) ----------
+   Formato segun wepes3d de Fabio Vitor (MIT, github.com/FVitor7/wepes3d): 32 bytes de cabecera + zlib; dentro hay una tabla
+   (+0 cantidad, +4 donde esta) que apunta a modelos (03 00 FF FF) y a texturas (mismo formato 0x29857294 que PC).
+   Cada parte lleva paquetes VIF: vertices int16 (x0,001553), UV int16 (/4096) y una tira de indices */
+const PS2_UV=1/4096,PS2_K=1/16; /* quedan las unidades y los ejes de PC: las tablas de deformacion de 2939 calzan exactas */
+const PS2_SEP=0x01000104,PS2_VS={0x69:6,0x68:12,0x65:4,0x6d:8};
+function ps2Part(u,at,size){const v=dv(u),end=at+size,va=at+u32(u,at+8),ns=u32(u,at+16);if(va+48>end||end>u.length)return null;
+ const total=u32(u,va+44);if(!total||total>=4096)return null;let p=va+56+36*total;if(u32(u,p)!==PS2_SEP)return null;p+=4;
+ const V=[],UV=[],S=[];let uvEnd=p;const vs=f=>PS2_VS[f]||6;
+ for(let sub=0;sub<total;sub++){const type=u16(u,p),n=u[p+2],f=u[p+3];p+=4;
+  for(let i=0;i<n;i++){S.push(sub);V.push(f===0x68?[v.getInt32(p,true),v.getInt32(p+4,true),v.getInt32(p+8,true)]:[v.getInt16(p,true),v.getInt16(p+2,true),v.getInt16(p+4,true)]);p+=vs(f)}
+  if(n%2&&f===0x69)p+=2;
+  const nf=u[p+3];p+=4+n*vs(nf)+(n%2&&nf===0x69?2:0);
+  let ut=u16(u,p),uf=u[p+3];p+=4;
+  if(ut-type===2){p+=n*(PS2_VS[uf]||4)+(n%2&&uf===0x69?2:0);ut=u16(u,p);uf=u[p+3];p+=4}
+  for(let i=0;i<n;i++){UV.push([v.getInt16(p,true),v.getInt16(p+2,true)]);p+=4}
+  uvEnd=p;
+  while(sub<total-1){if(u32(u,p)===PS2_SEP){p+=4;break}p+=4;if(p>end)return null}}
+ /* marca de la tira: STMOD 1 + STCYCL 1,1 */
+ let ts=-1;for(let o=uvEnd;o+8<=end;o++)if(u32(u,o)===0x05000001&&u32(u,o+4)===0x01000101){ts=o;break}
+ if(ts<0||!ns||ts+12+2*ns>end)return null;
+ const idx=[...Array(ns).keys()].map(i=>u16(u,ts+12+2*i)),gv=c=>((c&0x7fff)>>2)-1,n=V.length,diff=idx.reduce((m,c)=>Math.max(m,gv(c)),-1)-n+1,F=[];
+ let rev=true;for(let i=2;i<idx.length;i++){if(!(idx[i]&0x8000)){const a=gv(idx[i])-diff,b=gv(idx[i-1])-diff,c=gv(idx[i-2])-diff;
+   if(a!==b&&b!==c&&a!==c&&[a,b,c].every(x=>x>=0&&x<n))F.push(rev?[c,b,a]:[a,b,c])}
+  rev=!rev}
+ return{S,V,UV,F,tex:u32(u,at+52)}}
+function ps2Read(raw){if(raw.length<36||u32(raw,0)!==0x00010600)throw new Error("no es un .bin comprimido de PS2");
+ const u=unz(raw.subarray(32,32+u32(raw,4))),n=u32(u,0),t=u32(u,4),models=[],texs=[];
+ if(!n||n>64||t+4*n>u.length)throw new Error("paquete de PS2 no reconocido");
+ for(let i=0;i<n;i++){const o=u32(u,t+4*i);if(o+40>u.length)continue;
+  if(u32(u,o)===0xffff0003){const parts=[],np=u32(u,o+32);let c=o+u32(u,o+36);
+   /* lista de materiales, con los mismos codigos que en PC (cantidad en +56, donde esta en +60) */
+   const nm=u32(u,o+56),lm=o+u32(u,o+60),mats=nm<64&&lm+4*nm<=u.length?[...Array(nm).keys()].map(j=>u16(u,lm+4*j)):[];
+   for(let k=0;k<np&&c+64<u.length;k++){const size=u32(u,c);if(!size)break;const g=ps2Part(u,c,size);if(g){g.mat=mats[g.tex];parts.push(g)}c+=size}
+   if(parts.length)models.push(parts)}
+  else if(u32(u,o)===0x29857294)texs.push(u.subarray(o))}
+ if(!models.length)throw new Error("no tiene modelos 3D de PS2 reconocibles");
+ return{models,texs:texs.map(x=>{const g=texOf(x);g.cut=true;return g})}}
+/* triangulos para el mismo dibujante de las caras de PC, con sus mismas reglas por material: 0x64 piel, 0x67 barba, el resto
+   de la cara sale de la hoja 1200; en el peinado 0x65 es la capa que no se dibuja, 0x71 el pelo generico y 0x72/0x6F el propio */
+async function ps2Mesh(files,model=0,sp=null,say=()=>{}){const mesh=[];
+ sp??={skin:0,eye:0,eye1:0,hair:0,rgb:[0,0,0],beard:0,beardColor:63};const skin=sp.skin&3;
+ for(const f of files){const parts=f.models[Math.min(model,f.models.length-1)],own=f.texs[0]||null;
+  const face=parts.some(g=>g.mat===0x64),hair=!face&&parts.every(g=>[0x65,0x71,0x72,0x6f].includes(g.mat));
+  let P=parts.map(g=>{const V=new Float32Array(5*g.V.length);g.V.forEach((v,k)=>V.set([v[0]*PS2_K,v[1]*PS2_K,v[2]*PS2_K,g.UV[k][0]*PS2_UV,g.UV[k][1]*PS2_UV],5*k));return V});
+  const tris=parts.flatMap((g,k)=>g.F.map(t=>({piece:k,i:t,mat:g.mat,eye:hair&&g.mat===0x65,slot:g.tex})));
+  if(!face&&!hair){const m=tris.map(t=>({tex:f.texs[t.slot]||own||{flat:1},p:t.i.map(x=>P[t.piece].subarray(5*x,5*x+5))})),N=vertexNormals(m.map(t=>t.p));
+   m.forEach((t,i)=>t.n=N[i]);mesh.push(...m);continue}
+  const{found}=await commonTex(say);
+  if(face){const tex=f.skin?{...f.skin}:own?{...own}:{flat:1};tex.beard=beardTex(found,sp,skin);
+   if(f.morph&&sp.shape)P=morphModel({P,tris},f.morph,sp.shape).P;
+   if(found.get(1200)&&found.get(1201))tex.sheet={...sheet(found.get(1200),sheetPal(found,skin,sp.eye1,sp.eye)),cut:true};
+   mesh.push(...meshOf({P,tris},tex))}
+  else{let gen=null;const generic=()=>{if(gen)return gen;const g=found.get(1100),pal=hairPal(found,1103,sp.hair,sp.rgb);if(!g||!u16(g,20)||!pal)return gen={flat:1};
+     const q=new Float32Array(1024);q.set(pal.subarray(0,384));const base=found.get(1103);if(base)q.set(palFull(base).subarray(215*4,236*4),215*4);return gen={...sheet(g,q),cut:true}};
+   if(tris.some(t=>!t.eye))mesh.push(...meshOf(fitHair({P,tris},hairFitOf(sp,skin)),mat=>mat!==0x71&&own?own:generic(),true))}}
+ mesh.sort((a,b)=>!!a.beard-!!b.beard);return mesh}
+let ps2View=null; /* {files,model,mesh,name} */
+let ps2Auto=true,ps2Key=""; /* armar la cara de la ficha elegida con los numeros de archivo de PC */
+/* en PS2 se supone que cara y peinado usan los mismos archivos que en PC; las compuestas salen de 2939 y 2938 */
+async function drawPs2(cv){const gen=++faceGen,info=$("faceInfo"),sp=ps2Auto&&afs&&faceSpecNow();
+ if(sp){const f=faceFiles(sp.faceType,sp.skin,sp.faceId,sp.hairId),key=afs.path+JSON.stringify(sp);
+  if(key!==ps2Key){info.textContent="Cargando…";const files=[],notes=[];
+   for(const[n,id]of[["cara",f.face],["peinado",f.hair]]){if(id==null){try{const raw=await afsEntry(FACE_TPL),head=ps2Read(raw),morph=binParts(inflated(raw))[2];if(!morph)throw new Error("no es la cabeza base");
+      const{found}=await commonTex(t=>{if(gen===faceGen)info.textContent=t});
+      files.push({...head,morph,skin:await composedSkin(sp,sp.skin&3,found,notes)});notes.push("cara compuesta: "+FACE_TPL+" + piezas "+FACE_PARTS)}
+     catch(x){notes.push("cara por composición ("+x.message+")")}continue}
+    try{const m=ps2Read(await afsEntry(id));files.push(m);notes.push(n+": archivo "+id)}
+    catch(x){notes.push(n+": archivo "+id+" ("+x.message+")")}}
+   const mesh=await ps2Mesh(files,0,sp,t=>{if(gen===faceGen)info.textContent=t});
+   if(gen!==faceGen)return;ps2Key=key;ps2View={files,model:0,mesh,name:notes.join(" · ")}}}
+ if(!ps2View)return;drawHead(cv,ps2View.mesh);info.textContent=ps2View.name+" · "+ps2View.mesh.length+" triángulos"}
+async function ps2Show(files,name,model=0){ps2Auto=false;ps2Key="";ps2View={files,name,model,mesh:await ps2Mesh(files,model,faceSpecNow())};Object.assign(faceCam,newCam());const s=$("view").scrollTop;render();$("view").scrollTop=s}
+function ps2Block(){const n=ps2View?Math.max(0,...ps2View.files.map(f=>f.models.length)):0;
+ return`<div class="face3d">`+(afs?`<label><input type="checkbox" id="ps2Auto"${ps2Auto?" checked":""}> Ver cara y peinado de la ficha</label>`:`<p class="note">Falta el 0_text.</p>`)+
+  (ps2View||ps2Auto&&afs?`<br><canvas id="faceCv" width="720" height="840" title="${CAM_HELP}"></canvas>${camBar("faceCv")}<div class="note" id="faceInfo"></div>`:"")+
+  (n>1&&!ps2Auto?`<p><label>Modelo <select id="ps2Model">${[...Array(n).keys()].map(i=>`<option value="${i}"${i===ps2View.model?" selected":""}>${i+1}</option>`).join("")}</select></label></p>`:"")+
+  `<p>Ver otro modelo: <button type="button" id="ps2Open">Abrir .bin…</button><input type="file" id="ps2File" multiple hidden>`+
+  (afs?` <label>o archivo del 0_text <input type="number" id="ps2Id" min="0" max="${afs.count-1}" style="width:80px"></label> <button type="button" id="ps2Go">Ver</button>`:"")+`</p></div>`}
+$("view").addEventListener("change",e=>{if(e.target.id!=="ps2Auto")return;ps2Auto=e.target.checked;ps2Key="";ps2View=null;const s=$("view").scrollTop;render();$("view").scrollTop=s});
+$("view").addEventListener("click",async e=>{const id=e.target.id;if(id==="ps2Open")return $("ps2File").click();if(id!=="ps2Go")return;
+ const v=$("ps2Id").value;if(v==="")return;try{await ps2Show([ps2Read(await afsEntry(+v))],"0_text "+v)}catch(x){alert("Archivo "+v+": "+x.message)}});
+$("view").addEventListener("change",async e=>{if(e.target.id==="ps2Model")return ps2Show(ps2View.files,ps2View.name,+e.target.value);
+ if(e.target.id!=="ps2File"||!e.target.files.length)return;const list=[...e.target.files],out=[];
+ try{for(const f of list){try{out.push(ps2Read(new Uint8Array(await f.arrayBuffer())))}catch(x){throw new Error(f.name+": "+x.message)}}
+  ps2Show(out,list.map(f=>f.name).join(" + "))}catch(x){alert(x.message)}});
 /* ejes del modelo: x profundidad (positivo al frente), y vertical (negativo arriba), z a los lados */
 /* normales por vertice: la luz se interpola y no se marcan los poligonos; los quiebres fuertes se respetan */
 function vertexNormals(P){const F=P.map(([a,b,c])=>{const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],X=c[0]-a[0],Y=c[1]-a[1],Z=c[2]-a[2];return[y*Z-z*Y,z*X-x*Z,x*Y-y*X]}),
@@ -1614,19 +1790,19 @@ function drawHead(cv,mesh,cam=faceCam){if(typeof cam==="number")cam={...newCam()
  cv.view={Z,W,H,S};cv.getContext("2d").putImageData(im,0,0)}
 const TYPE_F=["browsType","eyesType","noseType","cheeksType","mouthType","jawType"];
 const specFrom=g=>({eye:g("eyesColor2"),eye1:g("eyesColor1"),hair:g("hairColourPattern"),rgb:["hairColorR","hairColorG","hairColorB"].map(n=>63-g(n)),beard:g("facialHairType"),beardColor:g("facialHairColor"),faceType:g("faceType"),skin:g("skinColour"),faceId:g("faceId"),hairId:g("hairId"),types:TYPE_F.map(g),shape:morphs().map(g)});
-const faceBlock=()=>isPS2()?`<div class="face3d"><label><input type="checkbox" disabled> Ver cara y peinado en 3D</label><p class="note">La vista 3D solo funciona con la versión de PC por ahora.</p></div>`:`<div class="face3d"><label><input type="checkbox" id="faceOn"${faceOn?" checked":""}> Ver cara y peinado en 3D</label>`+
+const faceBlock=()=>isPS2()?ps2Block():`<div class="face3d"><label><input type="checkbox" id="faceOn"${faceOn?" checked":""}> Ver cara y peinado en 3D</label>`+
  (faceOn?afs?`<br><canvas id="faceCv" width="720" height="840" title="${CAM_HELP}"></canvas>${camBar("faceCv")}<div class="note" id="faceInfo">Cargando…</div><button type="button" id="faceExp" title="Los archivos del 0_text de la cara y el peinado que se ven, en un ZIP">Descargar archivos de esta cara</button>`:`<p class="note">Falta el 0_text.</p>`:"")+`</div>`;
 function faceSpecNow(){
  if(tab==="players")return specFrom(n=>get(sel.players,n));
  if(tab==="off"&&exe&&offOk()){const B=obuf(offKind==="ref"),o=offAt(offT(),offSel[offKind])+offT().look;return{...specFrom(n=>n in LK?lkGet(B,o,n):0),eye1:3}}
  return null}
-async function drawFace(){const cv=$("faceCv");if(!cv)return;const gen=++faceGen,info=$("faceInfo");
+async function drawFace(){const cv=$("faceCv");if(!cv)return;if(isPS2())return drawPs2(cv);const gen=++faceGen,info=$("faceInfo");
  try{const sp=faceSpecNow();if(!sp)return;const key=afs.path+JSON.stringify(sp);
   if(key!==faceKey){const d=await buildHead(sp,t=>{if(gen===faceGen)info.textContent=t});if(gen!==faceGen)return;faceData=d;faceKey=key}
   drawHead(cv,faceData.mesh);info.textContent=faceData.notes}
  catch(e){if(gen!==faceGen)return;faceKey="";cv.getContext("2d").clearRect(0,0,cv.width,cv.height);info.textContent=e.message}}
 $("view").addEventListener("change",e=>{if(e.target.id==="faceOn"){faceOn=e.target.checked;try{localStorage.setItem("face3d",faceOn?"1":"0")}catch(x){}const s=$("view").scrollTop;render();$("view").scrollTop=s}
- else if(faceOn&&$("faceCv"))setTimeout(drawFace,0)});
+ else if((faceOn||isPS2())&&$("faceCv"))setTimeout(drawFace,0)});
 $("view").addEventListener("click",async e=>{if(e.target.id!=="faceExp"||!faceData)return;const out=[];
  for(const id of faceData.files)try{out.push(["unnamed_"+id+".bin",await afsEntry(id)])}catch(x){}
  if(out.length)download(zipStore(out),"cara_"+faceData.files.join("_")+".zip")});
@@ -1868,7 +2044,7 @@ function render(newTab){
  $("tabs").innerHTML=tabs().map(([k,v])=>`<button data-t="${k}" class="${k===tab?"on":""}">${v}</button>`).join("");
  binds=[];const aside=document.querySelector("aside");
  if(!of){aside.hidden=true;const P=PLATS[plat],sw=(v,t)=>`<button type="button" data-plat="${v}" class="${plat===v?"on":""}" aria-pressed="${plat===v}">${t}</button>`;
-  $("view").innerHTML=`<div id="welcome"><div class="sub">${sw("pc","PC")}${sw("ps2","PlayStation 2")}</div><h2>Abre tu ${isPS2()?"SLES_543.62":"pes6.exe"}</h2><p>${isPS2()?"Con los archivos del juego extraídos. Con el SLES se cargan también <b>0_TEXT.AFS</b> (la base de datos) y <b>OVER.AFS</b> (presidentes) de la misma carpeta.":"Desde la carpeta del juego. Con el exe se carga también <b>dat\\0_text.afs</b> (la base de datos)."}</p><p><button id="wExe">Abrir ${P.name}</button></p><p class="note">El Option File es opcional: se carga después con su botón${isPS2()?" (.psu o .xps)":""}.</p>${server?"":'<p class="warn">Abre el editor con PESTeamEditor-run.bat: sin él no se puede leer el 0_text.afs.</p>'}${exe?"<p>"+P.short+" cargado, falta la base de datos: usa «Abrir 0_text.afs».</p>":""}</div>`;return}
+  $("view").innerHTML=`<div id="welcome"><div class="sub">${sw("pc","PC")}${sw("ps2","PlayStation 2")}</div><h2>Abre tu ${isPS2()?"SLES (SLES_543.62 o SLES_542.03)":"pes6.exe"}</h2><p>${isPS2()?"Con los archivos del juego extraídos. Con el SLES se cargan también <b>0_TEXT.AFS</b> (la base de datos) y <b>OVER.AFS</b> (presidentes) de la misma carpeta.":"Desde la carpeta del juego. Con el exe se carga también <b>dat\\0_text.afs</b> (la base de datos)."}</p><p><button id="wExe">Abrir ${P.name}</button></p><p class="note">El Option File es opcional: se carga después desde el menú Archivo${isPS2()?" (.psu o .xps)":""}.</p>${server?"":'<p class="warn">Abre el editor con PESTeamEditor-run.bat: sin él no se puede leer el 0_text.afs.</p>'}${exe?"<p>"+P.short+" cargado, falta la base de datos: usa Archivo → Abrir 0_text.afs.</p>":""}</div>`;return}
  const needList=tab==="players"||tab==="teams"||tab==="kits";aside.hidden=!needList;
  $("filter").hidden=tab!=="players";
  if(needList){const f=$("filter").value;if(tab==="players"){$("filter").innerHTML=`<option value="">Todos los jugadores</option>`+[...teamList(),...hidList().filter(hidSquad)].map(t=>`<option value="${t}">${esc(teamName(t))}</option>`).join("");$("filter").value=f}

@@ -6,10 +6,11 @@ PES Team Editor se publica bajo **GPL-3.0-or-later** (ver `LICENSE`) porque part
 
 | Origen | Qué se usa | Licencia |
 |---|---|---|
-| PES Editor / PESFan Editor, © 2008-9 Compulsion (a través del PES Team Editor en VB.NET de Pato_Lucas18) | Claves y cifrado del Option File, disposición de bloques, campos y tablas de nombres | GPL-3.0-or-later |
+| PES Editor / PESFan Editor, © 2008-9 Compulsion | Claves y cifrado del Option File, disposición de bloques, campos y tablas de nombres | GPL-3.0-or-later |
 | [pako](https://github.com/nodeca/pako) 2.1.0, © 2014-2017 Vitaly Puzrin y Andrei Tuputcyn; zlib © 1995-2013 Jean-loup Gailly y Mark Adler | Compresión zlib, incluida dentro del HTML | MIT y Zlib (`licenses/`) |
 | [PES5_WE9_LE_KitDecrypt](https://github.com/moth1995/PES5_WE9_LE_KitDecrypt), moth1995 | Descifrado de las texturas de kits | MIT (`licenses/`) |
 | [PES5_WE9_LE_OF_Team_Editor](https://github.com/moth1995/PES5_WE9_LE_OF_Team_Editor), © 2022 moth1995 | Nombres de columnas y valores del CSV de jugadores, para compatibilidad | MIT (`licenses/`) |
+| [wepes3d](https://github.com/FVitor7/wepes3d), © 2026 Fábio Vitor | Lectura de los modelos 3D de PS2 (portada a JavaScript) | MIT (`licenses/wepes3d-MIT.txt`) |
 
 Solo para compilar el `.exe` (se descargan al compilar, no están en este repositorio):
 [go-webview2](https://github.com/jchv/go-webview2) (MIT), [go-winloader](https://github.com/jchv/go-winloader) (ISC) y
